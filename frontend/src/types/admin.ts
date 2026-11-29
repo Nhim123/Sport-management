@@ -1,7 +1,7 @@
 // Kiểu dữ liệu cho chế độ quản lý (nhân viên) – khớp với website quản trị.
 import type { Activity, Sport } from './domain';
 
-export type Tone = 'success' | 'warning' | 'danger' | 'class' | 'info' | 'neutral' | 'volt';
+export type Tone = 'success' | 'warning' | 'danger' | 'class' | 'info' | 'neutral' | 'volt' | 'teal';
 
 export type SlotState = 'booked' | 'class' | 'pending' | 'blocked';
 

@@ -15,21 +15,21 @@ type Group = 'busy' | 'soon' | 'free' | 'pending' | 'blocked';
 const STEP = 0.25; // 15 phút
 const LAST = CLOSE_HOUR - STEP;
 
-const KIND: Record<CourtStatusKind, { label: string; badge: string; accent: string; group: Group }> = {
-  inUse: { label: 'Đang sử dụng', badge: 'b-success', accent: 'var(--brand)', group: 'busy' },
-  class: { label: 'Đang có lớp', badge: 'b-class', accent: 'var(--clay)', group: 'busy' },
-  soon: { label: 'Sắp tới lượt', badge: 'b-info', accent: 'var(--info)', group: 'soon' },
-  free: { label: 'Trống', badge: 'b-outline', accent: 'var(--line-strong)', group: 'free' },
-  pending: { label: 'Chờ cọc', badge: 'b-warning', accent: 'var(--warning)', group: 'pending' },
-  blocked: { label: 'Bảo trì / Khóa', badge: 'b-neutral', accent: 'var(--ink-muted)', group: 'blocked' },
+const KIND: Record<CourtStatusKind, { label: string; badge: string; accent: string; tint: string; ink: string; group: Group }> = {
+  inUse: { label: 'Đang sử dụng', badge: 'b-success', accent: 'var(--brand)', tint: 'var(--brand-tint)', ink: 'var(--brand-ink)', group: 'busy' },
+  class: { label: 'Đang có lớp', badge: 'b-class', accent: 'var(--clay)', tint: 'var(--clay-tint)', ink: 'var(--clay-ink)', group: 'busy' },
+  soon: { label: 'Sắp tới lượt', badge: 'b-info', accent: 'var(--info)', tint: 'var(--info-tint)', ink: 'var(--info)', group: 'soon' },
+  free: { label: 'Trống', badge: 'b-outline', accent: 'var(--teal)', tint: 'var(--teal-tint)', ink: 'var(--teal-ink)', group: 'free' },
+  pending: { label: 'Chờ cọc', badge: 'b-warning', accent: 'var(--warning)', tint: 'var(--warning-tint)', ink: 'var(--warning)', group: 'pending' },
+  blocked: { label: 'Bảo trì / Khóa', badge: 'b-neutral', accent: 'var(--danger)', tint: 'var(--danger-tint)', ink: 'var(--danger)', group: 'blocked' },
 };
 
-const GROUPS: { id: Group; label: string; accent: string }[] = [
-  { id: 'busy', label: 'Đang sử dụng', accent: 'var(--brand)' },
-  { id: 'soon', label: 'Sắp tới lượt', accent: 'var(--info)' },
-  { id: 'free', label: 'Trống', accent: 'var(--line-strong)' },
-  { id: 'pending', label: 'Chờ cọc', accent: 'var(--warning)' },
-  { id: 'blocked', label: 'Bảo trì / Khóa', accent: 'var(--ink-muted)' },
+const GROUPS: { id: Group; label: string; accent: string; tint: string; ink: string }[] = [
+  { id: 'busy', label: 'Đang sử dụng', accent: 'var(--brand)', tint: 'var(--brand-tint)', ink: 'var(--brand-ink)' },
+  { id: 'soon', label: 'Sắp tới lượt', accent: 'var(--info)', tint: 'var(--info-tint)', ink: 'var(--info)' },
+  { id: 'free', label: 'Trống', accent: 'var(--teal)', tint: 'var(--teal-tint)', ink: 'var(--teal-ink)' },
+  { id: 'pending', label: 'Chờ cọc', accent: 'var(--warning)', tint: 'var(--warning-tint)', ink: 'var(--warning)' },
+  { id: 'blocked', label: 'Bảo trì / Khóa', accent: 'var(--danger)', tint: 'var(--danger-tint)', ink: 'var(--danger)' },
 ];
 
 /** Nhãn phụ cho lượt kế tiếp không phải lượt đặt thường */
@@ -167,7 +167,7 @@ export default function CourtStatusPage() {
             key={g.id}
             type="button"
             className={'card cs-tile' + (group === g.id ? ' on' : '')}
-            style={{ '--cs-accent': g.accent } as CSSProperties}
+            style={{ '--cs-accent': g.accent, '--cs-tint': g.tint, '--cs-ink': g.ink } as CSSProperties}
             aria-pressed={group === g.id}
             onClick={() => setGroup(group === g.id ? null : g.id)}
           >
@@ -241,7 +241,7 @@ function CourtCard({ s, t, canLock, actions }: { s: CourtStatus; t: number; canL
   const titleId = 'cs-' + court.id;
 
   return (
-    <article className="card cs-card" style={{ '--cs-accent': meta.accent } as CSSProperties} aria-labelledby={titleId}>
+    <article className={'card cs-card cs-k-' + kind} style={{ '--cs-accent': meta.accent, '--cs-tint': meta.tint, '--cs-ink': meta.ink } as CSSProperties} aria-labelledby={titleId}>
       <CourtArt sport={court.sport} kind={kind} label={`Sân ${court.name}: ${meta.label}`} />
       <div className="cs-head">
         <div style={{ minWidth: 0 }}>

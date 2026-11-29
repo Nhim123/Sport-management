@@ -12,11 +12,12 @@ import { radius, useColors, type Colors } from '../../theme/tokens';
 import type { AdminBooking, CourtLiveKind } from '../../types/admin';
 import type { Sport } from '../../types/domain';
 
-type Group = 'all' | 'busy' | 'free' | 'pending' | 'blocked';
-const GROUP_OF: Record<CourtLiveKind, Exclude<Group, 'all'>> = { inUse: 'busy', class: 'busy', soon: 'free', free: 'free', pending: 'pending', blocked: 'blocked' };
+type Group = 'all' | 'busy' | 'soon' | 'free' | 'pending' | 'blocked';
+const GROUP_OF: Record<CourtLiveKind, Exclude<Group, 'all'>> = { inUse: 'busy', class: 'busy', soon: 'soon', free: 'free', pending: 'pending', blocked: 'blocked' };
 const GROUPS: { id: Group; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
   { id: 'busy', label: 'Đang dùng' },
+  { id: 'soon', label: 'Sắp tới' },
   { id: 'free', label: 'Trống' },
   { id: 'pending', label: 'Chờ cọc' },
   { id: 'blocked', label: 'Bảo trì' },
@@ -25,7 +26,7 @@ const HOURS = Array.from({ length: CLOSE_HOUR - OPEN_HOUR }, (_, i) => OPEN_HOUR
 
 /** Màu đại diện cho trạng thái (thanh tổng quan, dải giờ) */
 const kindColor = (c: Colors, k: CourtLiveKind | AdminBooking['state']) =>
-  k === 'inUse' || k === 'booked' ? c.brand : k === 'class' ? c.clay : k === 'pending' ? c.warning : k === 'blocked' ? c.inkMuted : k === 'soon' ? c.info : c.volt;
+  k === 'inUse' || k === 'booked' ? c.brand : k === 'class' ? c.clay : k === 'pending' ? c.warning : k === 'blocked' ? c.danger : k === 'soon' ? c.info : c.teal;
 
 const mins = (m: number) => (m < 60 ? `${m}′` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}′` : ''}`);
 
@@ -69,8 +70,8 @@ export default function AdminCourtStatus() {
           ))}
         </View>
         <View style={st.legend}>
-          {(['inUse', 'class', 'pending', 'blocked', 'free'] as CourtLiveKind[]).map((k) => {
-            const n = all.filter(({ l }) => l.kind === k || (k === 'free' && l.kind === 'soon')).length;
+          {(['inUse', 'class', 'soon', 'pending', 'blocked', 'free'] as CourtLiveKind[]).map((k) => {
+            const n = all.filter(({ l }) => l.kind === k).length;
             return n ? (
               <View key={k} style={st.row}>
                 <View style={[st.swatch, { backgroundColor: kindColor(c, k) }]} />
@@ -124,7 +125,7 @@ export default function AdminCourtStatus() {
                   </>
                 ) : (
                   <>
-                    <T size={12} color={c.brandInk} numberOfLines={1}>Trống {mins(l.minutesLeft)}</T>
+                    <T size={12} color={c.tealInk} numberOfLines={1}>Trống {mins(l.minutesLeft)}</T>
                     <T size={11} color={c.inkMuted} numberOfLines={1}>{l.next ? `Tiếp: ${hh(l.next.start)} · ${l.next.label}` : 'Trống tới khi đóng cửa'}</T>
                   </>
                 )}

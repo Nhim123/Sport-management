@@ -16,6 +16,7 @@ export function toneColors(c: Colors, tone: Tone) {
     case 'danger': return { bg: c.dangerTint, fg: c.danger };
     case 'class': return { bg: c.clayTint, fg: c.clayInk };
     case 'info': return { bg: c.infoTint, fg: c.info };
+    case 'teal': return { bg: c.tealTint, fg: c.tealInk };
     case 'volt': return { bg: c.volt, fg: c.onVolt };
     default: return { bg: c.surfaceSunken, fg: c.inkMuted };
   }
@@ -278,9 +279,9 @@ export const LIVE: Record<import('../types/admin').CourtLiveKind, { label: strin
   inUse: { label: 'Đang sử dụng', tone: 'success' },
   class: { label: 'Lớp học / PT', tone: 'class' },
   pending: { label: 'Chờ cọc', tone: 'warning' },
-  blocked: { label: 'Bảo trì / Khóa', tone: 'neutral' },
+  blocked: { label: 'Bảo trì / Khóa', tone: 'danger' },
   soon: { label: 'Sắp tới lượt', tone: 'info' },
-  free: { label: 'Trống', tone: 'volt' },
+  free: { label: 'Trống', tone: 'teal' },
 };
 
 const s = StyleSheet.create({
