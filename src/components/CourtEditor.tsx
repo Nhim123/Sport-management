@@ -101,15 +101,14 @@ export function CourtEditor({ editId, setEditId, view, setView, bookingCount, on
                     type="button"
                     className="ce-item-main"
                     aria-expanded={open}
-                    aria-label={`Sửa ${c.name}, ${sportLabel(c.sport)}, ${vnd(c.price)} mỗi giờ${c.hidden ? ', đang ẩn' : ''}${c.locked ? ', tạm ngừng' : ''}`}
+                    aria-label={`Sửa ${c.name}, ${sportLabel(c.sport)}, ${vnd(c.price)} mỗi giờ${c.hidden ? ', đang ẩn' : ''}`}
                     onClick={() => { setAdding(false); setEditId(open ? null : c.id); }}
                   >
                     <span className="ce-item-name">{c.name}</span>
                     <span className="ce-item-sub">{sportLabel(c.sport)} · {vnd(c.price)}/giờ</span>
-                    {(c.hidden || c.locked) && (
+                    {c.hidden && (
                       <span className="ce-flags">
-                        {c.hidden && <span className="badge plain b-neutral">Đang ẩn</span>}
-                        {c.locked && <span className="badge plain b-warning">Tạm ngừng</span>}
+                        <span className="badge plain b-neutral">Đang ẩn</span>
                       </span>
                     )}
                   </button>
@@ -219,7 +218,6 @@ function CourtForm({
   const [kind, setKind] = useState(initial.kind);
   const [price, setPrice] = useState(initial.price ? String(initial.price) : '');
   const [hidden, setHidden] = useState(!!initial.hidden);
-  const [locked, setLocked] = useState(!!initial.locked);
   const [ticket, setTicket] = useState(!!initial.ticket);
   const [pickup, setPickup] = useState(!!initial.pickup);
   const [touched, setTouched] = useState(false);
@@ -241,7 +239,6 @@ function CourtForm({
       mobileKind: k === initial.kind ? initial.mobileKind || k : k,
       price: priceNum,
       hidden: hidden || undefined,
-      locked: locked || undefined,
       ticket: ticket || undefined,
       pickup: pickup || undefined,
     });
@@ -296,9 +293,6 @@ function CourtForm({
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <label className="check">
           <input type="checkbox" checked={!hidden} onChange={(e) => setHidden(!e.target.checked)} /> Hiện trên lịch &amp; app hội viên
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={locked} onChange={(e) => setLocked(e.target.checked)} /> Tạm ngừng nhận đặt (bảo trì)
         </label>
       </div>
 

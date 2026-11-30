@@ -1,14 +1,12 @@
 import { Fragment } from 'react';
 import type { Booking, Court, SlotState } from '../data/mock';
 import { hh, vndShort } from '../lib/format';
-import { Icon } from './Icon';
 import { SportBadge, sportLabel } from './SportIcon';
 
 const STATE_LABEL: Record<SlotState | 'free', string> = {
   booked: 'Đã đặt',
   class: 'Lớp học',
   pending: 'Chờ cọc',
-  blocked: 'Bảo trì',
   free: 'Trống',
 };
 
@@ -76,7 +74,7 @@ export function BookingGrid({
           while (h < to) {
             const b = bookings.find((x) => x.courtId === c.id && x.start <= h && h < x.start + x.span);
             if (b) {
-              // Lượt khóa cả ngày (sân tạm ngừng) dừng trước lượt thật kế tiếp để lễ tân vẫn thấy khách đã đặt
+              // Ô dừng trước lượt kế tiếp (nếu dữ liệu chồng giờ) để lễ tân vẫn thấy khách đã đặt
               const nextStart = bookings
                 .filter((x) => x.courtId === c.id && x !== b && x.start > h)
                 .reduce((m, x) => Math.min(m, x.start), Infinity);
@@ -125,22 +123,19 @@ export function BookingGrid({
             <>
               <SportBadge sport={c.sport} size={size === 'lg' && !dense ? 34 : 28} />
               <span className="court-meta">
-                <span className="court-name">
-                  {c.name}
-                  {c.locked && <Icon name="lock" size={12} />}
-                </span>
+                <span className="court-name">{c.name}</span>
                 {sub && <span className="court-sub">{sub}</span>}
               </span>
             </>
           );
-          const label = `${c.name}, ${sportLabel(c.sport)}${c.locked ? ', tạm ngừng' : ''}`;
+          const label = `${c.name}, ${sportLabel(c.sport)}`;
 
           return (
             <Fragment key={c.id}>
               {onCourtClick ? (
                 <button
                   type="button"
-                  className={'court-cell' + (c.locked ? ' locked' : '') + (activeCourtId === c.id ? ' on' : '')}
+                  className={'court-cell' + (activeCourtId === c.id ? ' on' : '')}
                   aria-label={`Tùy chỉnh ${label}`}
                   aria-pressed={activeCourtId === c.id}
                   onClick={() => onCourtClick(c.id)}
@@ -148,7 +143,7 @@ export function BookingGrid({
                   {inner}
                 </button>
               ) : (
-                <div className={'court-cell' + (c.locked ? ' locked' : '')} title={label}>
+                <div className="court-cell" title={label}>
                   {inner}
                 </div>
               )}
@@ -167,7 +162,6 @@ export function BookingLegend({ withSelected }: { withSelected?: boolean }) {
       <span className="badge b-success">Đã đặt</span>
       <span className="badge b-class">Lớp học / PT</span>
       <span className="badge b-warning">Chờ cọc</span>
-      <span className="badge b-neutral">Bảo trì / Tạm ngừng</span>
       {withSelected && <span className="badge b-volt">Đang chọn</span>}
     </div>
   );

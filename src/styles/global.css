@@ -81,7 +81,6 @@ button, input, select { font-family: inherit; color: inherit; }
 .b-class { background: var(--clay-tint); color: var(--clay-ink); }
 .b-neutral { background: var(--surface-sunken); color: var(--ink-muted); }
 .b-info { background: var(--info-tint); color: var(--info); }
-.b-violet { background: var(--violet-tint); color: var(--violet-ink); }
 .b-volt { background: var(--volt); color: var(--on-volt); }
 
 /* ---------- Avatar ---------- */
@@ -159,7 +158,6 @@ button.s-free:hover { background: var(--brand-tint); color: var(--brand-ink); }
 .s-booked { background: var(--brand-tint); color: var(--brand-ink); }
 .s-class { background: var(--clay-tint); color: var(--clay-ink); }
 .s-pending { background: var(--warning-tint); color: var(--warning); box-shadow: inset 0 0 0 1px var(--warning); }
-.s-blocked { background: var(--slot-blocked); color: var(--ink-muted); }
 .court-cell { padding: 6px 4px; display: flex; flex-direction: column; justify-content: center; }
 
 /* ---------- Admin shell ---------- */
@@ -450,7 +448,6 @@ button.s-free:hover { background: var(--brand-tint); color: var(--brand-ink); }
 .cs-art { position: relative; aspect-ratio: 1.8; margin: -2px -4px 0; border-radius: var(--radius-md); overflow: hidden; }
 .cs-art svg { display: block; width: 100%; height: 100%; }
 .cs-art-logo { position: absolute; top: 8px; right: 8px; border-radius: 10px; box-shadow: 0 0 0 2px var(--surface-raised); }
-.cs-art-lock { position: absolute; inset: 0; margin: auto; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); color: #fff; }
 .cs-strip-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
 .cs-strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
 .cs-strip-head .num b { font: 700 22px/26px var(--font-display); }
@@ -494,8 +491,6 @@ button.court-cell.on { background: var(--brand-tint); box-shadow: inset 0 0 0 2p
 .court-meta { display: flex; flex-direction: column; min-width: 0; }
 .court-name { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .court-sub { font-size: 12px; line-height: 16px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.court-cell.locked .court-name { color: var(--ink-muted); }
-.court-cell.locked .sport-badge { filter: grayscale(1); opacity: 0.6; }
 .bgrid.dense { gap: 3px; }
 .bgrid.dense .slot { min-height: 36px; padding: 3px 8px; }
 .bgrid.dense .slot span { display: none; }
@@ -605,7 +600,6 @@ button.court-cell.on { background: var(--brand-tint); box-shadow: inset 0 0 0 2p
 }
 .court-opt-card input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); flex: none; }
 .court-opt-card:has(input:checked) { border-color: var(--brand); background: var(--brand-wash); }
-.court-opt-card.locked { cursor: not-allowed; opacity: 0.6; }
 
 .tc-add { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .tc-empty { padding: 20px; text-align: center; border: 1px dashed var(--line-strong); border-radius: var(--radius-md); font-size: 14px; }

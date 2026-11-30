@@ -1,36 +1,35 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { CLOSE_HOUR, courtLive, isFree, NOW_HOUR, OPEN_HOUR } from '../../api/admin.api';
+import { CLOSE_HOUR, courtLive, NOW_HOUR, OPEN_HOUR } from '../../api/admin.api';
 import { CourtArt } from '../../components/CourtArt';
 import { Badge, Banner, Bar, Btn, Chip, ChipRow, LIVE, Screen, Sheet, SportBadge, SPORT_ICON } from '../../components/kit';
 import { Card, Num, T } from '../../components/ui';
-import { useCreateDayBooking, useDayBookings, useRemoveBooking, useUpdateBooking } from '../../hooks/useAdmin';
+import { useDayBookings, useUpdateBooking } from '../../hooks/useAdmin';
 import { useCourts } from '../../hooks/useCourts';
 import { hh } from '../../lib/format';
 import { radius, useColors, type Colors } from '../../theme/tokens';
 import type { AdminBooking, CourtLiveKind } from '../../types/admin';
 import type { Sport } from '../../types/domain';
 
-type Group = 'all' | 'busy' | 'soon' | 'free' | 'pending' | 'blocked';
-const GROUP_OF: Record<CourtLiveKind, Exclude<Group, 'all'>> = { inUse: 'busy', class: 'busy', soon: 'soon', free: 'free', pending: 'pending', blocked: 'blocked' };
+type Group = 'all' | 'busy' | 'soon' | 'free' | 'pending';
+const GROUP_OF: Record<CourtLiveKind, Exclude<Group, 'all'>> = { inUse: 'busy', class: 'busy', soon: 'soon', free: 'free', pending: 'pending' };
 const GROUPS: { id: Group; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
   { id: 'busy', label: 'Đang dùng' },
   { id: 'soon', label: 'Sắp tới' },
   { id: 'free', label: 'Trống' },
   { id: 'pending', label: 'Chờ cọc' },
-  { id: 'blocked', label: 'Bảo trì' },
 ];
 const HOURS = Array.from({ length: CLOSE_HOUR - OPEN_HOUR }, (_, i) => OPEN_HOUR + i);
 
 /** Màu đại diện cho trạng thái (thanh tổng quan, dải giờ) */
 const kindColor = (c: Colors, k: CourtLiveKind | AdminBooking['state']) =>
-  k === 'inUse' || k === 'booked' ? c.brand : k === 'class' ? c.clay : k === 'pending' ? c.warning : k === 'blocked' ? c.danger : k === 'soon' ? c.info : c.violet;
+  k === 'inUse' || k === 'booked' ? c.brand : k === 'class' ? c.clay : k === 'pending' ? c.warning : k === 'soon' ? c.info : c.danger;
 
 /** Nền nhạt cho thẻ sân theo trạng thái hiện tại */
 const kindTint = (c: Colors, k: CourtLiveKind) =>
-  k === 'inUse' ? c.brandTint : k === 'class' ? c.clayTint : k === 'pending' ? c.warningTint : k === 'blocked' ? c.dangerTint : k === 'soon' ? c.infoTint : c.violetTint;
+  k === 'inUse' ? c.brandTint : k === 'class' ? c.clayTint : k === 'pending' ? c.warningTint : k === 'soon' ? c.infoTint : c.dangerTint;
 
 const mins = (m: number) => (m < 60 ? `${m}′` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}′` : ''}`);
 
@@ -40,8 +39,6 @@ export default function AdminCourtStatus() {
   const { data: courts = [] } = useCourts();
   const { data: bookings = [] } = useDayBookings();
   const update = useUpdateBooking();
-  const remove = useRemoveBooking();
-  const create = useCreateDayBooking();
   const [group, setGroup] = useState<Group>('all');
   const [notice, setNotice] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -74,7 +71,7 @@ export default function AdminCourtStatus() {
           ))}
         </View>
         <View style={st.legend}>
-          {(['inUse', 'class', 'soon', 'pending', 'blocked', 'free'] as CourtLiveKind[]).map((k) => {
+          {(['inUse', 'class', 'soon', 'pending', 'free'] as CourtLiveKind[]).map((k) => {
             const n = all.filter(({ l }) => l.kind === k).length;
             return n ? (
               <View key={k} style={st.row}>
@@ -123,13 +120,13 @@ export default function AdminCourtStatus() {
                     <T size={12} numberOfLines={1}>{cur.label}{cur.sub ? ` · ${cur.sub}` : ''}</T>
                     <Bar pct={l.progress * 100} color={kindColor(c, l.kind)} height={4} />
                     <T size={11} color={c.inkMuted} numberOfLines={1}>
-                      {hh(cur.start)}–{hh(cur.start + cur.span)} · {l.kind === 'blocked' ? 'mở lại sau' : 'còn'} {mins(l.minutesLeft)}
+                      {hh(cur.start)}–{hh(cur.start + cur.span)} · còn {mins(l.minutesLeft)}
                       {l.kind === 'inUse' && !cur.checkedIn ? ' · chưa check-in' : ''}
                     </T>
                   </>
                 ) : (
                   <>
-                    <T size={12} color={c.violetInk} numberOfLines={1}>Trống {mins(l.minutesLeft)}</T>
+                    <T size={12} color={c.danger} numberOfLines={1}>Trống {mins(l.minutesLeft)}</T>
                     <T size={11} color={c.inkMuted} numberOfLines={1}>{l.next ? `Tiếp: ${hh(l.next.start)} · ${l.next.label}` : 'Trống tới khi đóng cửa'}</T>
                   </>
                 )}
@@ -147,11 +144,8 @@ export default function AdminCourtStatus() {
             sport={open.ct.sport}
             kindLabel={open.ct.kind}
             mine={bookings.filter((b) => b.courtId === open.ct.id).sort((a, b) => a.start - b.start)}
-            canLock={isFree(bookings, open.ct.id, NOW_HOUR, 1)}
             onCheckIn={(b) => update.mutate({ id: b.id, patch: { checkedIn: true } }, { onSuccess: () => done(`Đã check-in ${b.label} · ${open.ct.name}.`) })}
             onDeposit={(b) => update.mutate({ id: b.id, patch: { state: 'booked', sub: undefined, checkedIn: true } }, { onSuccess: () => done(`Đã thu cọc ${b.label} · ${open.ct.name}.`) })}
-            onUnlock={(b) => remove.mutate(b.id, { onSuccess: () => done(`Đã mở khóa ${open.ct.name}.`) })}
-            onLock={() => create.mutate({ courtId: open.ct.id, start: NOW_HOUR, span: 1, state: 'blocked', label: 'Khóa tạm', sub: 'Lễ tân khóa' }, { onSuccess: () => done(`Đã khóa ${open.ct.name} 19:00–20:00.`) })}
             onSchedule={() => goSchedule(open.ct.id)}
           />
         )}
@@ -167,11 +161,8 @@ function CourtDetail(p: {
   sport: Sport;
   kindLabel: string;
   mine: AdminBooking[];
-  canLock: boolean;
   onCheckIn: (b: AdminBooking) => void;
   onDeposit: (b: AdminBooking) => void;
-  onUnlock: (b: AdminBooking) => void;
-  onLock: () => void;
   onSchedule: () => void;
 }) {
   const c = useColors();
@@ -215,13 +206,7 @@ function CourtDetail(p: {
 
       {l.kind === 'inUse' && cur && !cur.checkedIn && <Btn label="Check-in khách" kind="volt" icon="check" onPress={() => p.onCheckIn(cur)} />}
       {l.kind === 'pending' && cur && <Btn label="Thu cọc & cho vào sân" onPress={() => p.onDeposit(cur)} />}
-      {l.kind === 'blocked' && cur && <Btn label="Mở khóa sân" kind="secondary" icon="lock" onPress={() => p.onUnlock(cur)} />}
-      {!cur && (
-        <View style={st.row}>
-          <Btn label="Đặt sân" icon="calendar" onPress={p.onSchedule} style={{ flex: 1 }} />
-          <Btn label="Khóa 1 giờ" kind="secondary" icon="lock" disabled={!p.canLock} onPress={p.onLock} style={{ flex: 1 }} />
-        </View>
-      )}
+      {!cur && <Btn label="Đặt sân" icon="calendar" onPress={p.onSchedule} />}
       {cur && <Btn label="Mở lịch sân này" kind="ghost" onPress={p.onSchedule} />}
     </>
   );

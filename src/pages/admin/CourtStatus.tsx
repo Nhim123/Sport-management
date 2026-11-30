@@ -2,7 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { CourtArt } from '../../components/CourtArt';
 import { Icon } from '../../components/Icon';
-import { isLockId, lockBookings, sportsIn, useCourts } from '../../store/courts';
+import { sportsIn, useCourts } from '../../store/courts';
 import { CLOSE_HOUR, NOW_HOUR, OPEN_HOUR, SPORTS, TODAY_LABEL, type Booking, type Sport } from '../../data/mock';
 import { SOON_MINUTES, courtStatus, fmtDuration, type CourtStatus, type CourtStatusKind } from '../../lib/courtStatus';
 import { loadPlaySlots, toHour, type PlaySlot } from '../../lib/playSlots';
@@ -10,7 +10,7 @@ import { hh, hm } from '../../lib/format';
 import { useBookings } from '../../store/bookings';
 
 type SportFilter = 'all' | Sport;
-type Group = 'busy' | 'soon' | 'free' | 'pending' | 'blocked';
+type Group = 'busy' | 'soon' | 'free' | 'pending';
 
 const STEP = 0.25; // 15 phút
 const LAST = CLOSE_HOUR - STEP;
@@ -19,37 +19,32 @@ const KIND: Record<CourtStatusKind, { label: string; badge: string; accent: stri
   inUse: { label: 'Đang sử dụng', badge: 'b-success', accent: 'var(--brand)', tint: 'var(--brand-tint)', ink: 'var(--brand-ink)', group: 'busy' },
   class: { label: 'Đang có lớp', badge: 'b-class', accent: 'var(--clay)', tint: 'var(--clay-tint)', ink: 'var(--clay-ink)', group: 'busy' },
   soon: { label: 'Sắp tới lượt', badge: 'b-info', accent: 'var(--info)', tint: 'var(--info-tint)', ink: 'var(--info)', group: 'soon' },
-  free: { label: 'Trống', badge: 'b-violet', accent: 'var(--violet)', tint: 'var(--violet-tint)', ink: 'var(--violet-ink)', group: 'free' },
+  free: { label: 'Trống', badge: 'b-danger', accent: 'var(--danger)', tint: 'var(--danger-tint)', ink: 'var(--danger)', group: 'free' },
   pending: { label: 'Chờ cọc', badge: 'b-warning', accent: 'var(--warning)', tint: 'var(--warning-tint)', ink: 'var(--warning)', group: 'pending' },
-  blocked: { label: 'Bảo trì / Khóa', badge: 'b-neutral', accent: 'var(--danger)', tint: 'var(--danger-tint)', ink: 'var(--danger)', group: 'blocked' },
 };
 
 const GROUPS: { id: Group; label: string; accent: string; tint: string; ink: string }[] = [
   { id: 'busy', label: 'Đang sử dụng', accent: 'var(--brand)', tint: 'var(--brand-tint)', ink: 'var(--brand-ink)' },
   { id: 'soon', label: 'Sắp tới lượt', accent: 'var(--info)', tint: 'var(--info-tint)', ink: 'var(--info)' },
-  { id: 'free', label: 'Trống', accent: 'var(--violet)', tint: 'var(--violet-tint)', ink: 'var(--violet-ink)' },
+  { id: 'free', label: 'Trống', accent: 'var(--danger)', tint: 'var(--danger-tint)', ink: 'var(--danger)' },
   { id: 'pending', label: 'Chờ cọc', accent: 'var(--warning)', tint: 'var(--warning-tint)', ink: 'var(--warning)' },
-  { id: 'blocked', label: 'Bảo trì / Khóa', accent: 'var(--danger)', tint: 'var(--danger-tint)', ink: 'var(--danger)' },
 ];
 
 /** Nhãn phụ cho lượt kế tiếp không phải lượt đặt thường */
 const NEXT_BADGE: Partial<Record<Booking['state'], { label: string; badge: string }>> = {
   pending: { label: 'Chờ cọc', badge: 'b-warning' },
   class: { label: 'Lớp học', badge: 'b-class' },
-  blocked: { label: 'Bảo trì', badge: 'b-neutral' },
 };
 
 interface Actions {
   checkIn: (b: Booking) => void;
   deposit: (b: Booking, here: boolean) => void;
   cancel: (b: Booking) => void;
-  lock: () => void;
-  unlock: (b: Booking) => void;
 }
 
 export default function CourtStatusPage() {
-  const { bookings, addBooking, updateBooking, removeBooking, isFree } = useBookings();
-  const { visible, updateCourt } = useCourts();
+  const { bookings, updateBooking, removeBooking } = useBookings();
+  const { visible } = useCourts();
   const [t, setT] = useState(NOW_HOUR);
   const [slots] = useState(loadPlaySlots);
   const [sport, setSport] = useState<SportFilter>('all');
@@ -57,21 +52,17 @@ export default function CourtStatusPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const statuses = useMemo(
-    () => {
-      const all = [...bookings, ...lockBookings(visible)];
-      return visible.filter((c) => sport === 'all' || c.sport === sport).map((c) => courtStatus(c, all, t));
-    },
+    () => visible.filter((c) => sport === 'all' || c.sport === sport).map((c) => courtStatus(c, bookings, t)),
     [bookings, visible, sport, t],
   );
   const counts = useMemo(() => {
-    const n: Record<Group, number> = { busy: 0, soon: 0, free: 0, pending: 0, blocked: 0 };
+    const n: Record<Group, number> = { busy: 0, soon: 0, free: 0, pending: 0 };
     statuses.forEach((s) => n[KIND[s.kind].group]++);
     return n;
   }, [statuses]);
   const shown = group ? statuses.filter((s) => KIND[s.kind].group === group) : statuses;
 
   const isNow = t === NOW_HOUR;
-  const hour = Math.floor(t);
   const move = (d: number) => setT((x) => Math.min(LAST, Math.max(OPEN_HOUR, x + d)));
   const slotHour = (s: PlaySlot) => Math.min(LAST, Math.max(OPEN_HOUR, (toHour(s.from) + toHour(s.to)) / 2));
   const activeSlot = slots.find((s) => t >= toHour(s.from) && t < toHour(s.to)) ?? null;
@@ -90,21 +81,6 @@ export default function CourtStatusPage() {
       cancel: (b) => {
         removeBooking(b.id);
         setNotice(`Đã hủy giữ chỗ của ${b.label} · ${name}, ${hh(b.start)}–${hh(b.start + b.span)}.`);
-      },
-      lock: () => {
-        addBooking({ courtId: s.court.id, start: hour, span: 1, state: 'blocked', label: 'Khóa tạm', sub: 'Lễ tân khóa' });
-        setNotice(`Đã khóa ${name} ${hh(hour)}–${hh(hour + 1)}.`);
-      },
-      unlock: (b) => {
-        if (isLockId(b.id)) {
-          updateCourt(s.court.id, { locked: false });
-          setNotice(`Đã mở lại ${name} – sân nhận đặt trở lại.`);
-          return;
-        }
-        // Giữ phần đã qua trong lịch, chỉ bỏ phần còn lại
-        if (b.start < hour) updateBooking(b.id, { span: hour - b.start });
-        else removeBooking(b.id);
-        setNotice(`Đã mở khóa ${name} từ ${hh(Math.max(b.start, hour))}.`);
       },
     };
   };
@@ -215,7 +191,6 @@ export default function CourtStatusPage() {
               key={s.court.id + ':' + (s.current?.id ?? 'free')}
               s={s}
               t={t}
-              canLock={!s.current && isFree(s.court.id, hour, 1)}
               actions={actionsFor(s)}
             />
           ))}
@@ -229,7 +204,7 @@ export default function CourtStatusPage() {
   );
 }
 
-function CourtCard({ s, t, canLock, actions }: { s: CourtStatus; t: number; canLock: boolean; actions: Actions }) {
+function CourtCard({ s, t, actions }: { s: CourtStatus; t: number; actions: Actions }) {
   const { court, kind, current, next } = s;
   const meta = KIND[kind];
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -259,10 +234,8 @@ function CourtCard({ s, t, canLock, actions }: { s: CourtStatus; t: number; canL
               {current.sub && <span className="muted">{current.sub}</span>}
             </div>
             <div className="cs-row">
-              <span className="muted">{isLockId(current.id) ? 'Cả ngày' : `${hh(current.start)} – ${hh(current.start + current.span)}`}</span>
-              <span className={'cs-left' + (endingSoon ? ' warn' : '')}>
-                {isLockId(current.id) ? 'Tạm ngừng dài ngày' : kind === 'blocked' ? `Mở lại sau ${fmtDuration(s.minutesLeft)}` : `Còn ${fmtDuration(s.minutesLeft)}`}
-              </span>
+              <span className="muted">{hh(current.start)} – {hh(current.start + current.span)}</span>
+              <span className={'cs-left' + (endingSoon ? ' warn' : '')}>Còn {fmtDuration(s.minutesLeft)}</span>
             </div>
             <div
               className="meter"
@@ -326,11 +299,6 @@ function CourtCard({ s, t, canLock, actions }: { s: CourtStatus; t: number; canL
             </button>
           </>
         )}
-        {kind === 'blocked' && (
-          <button className="btn btn-secondary" type="button" onClick={() => actions.unlock(current!)}>
-            <Icon name="lock" /> Mở khóa
-          </button>
-        )}
         {nextSoon && next!.state === 'booked' && !next!.checkedIn && (
           <button className={'btn ' + (kind === 'soon' ? 'btn-primary' : 'btn-secondary')} type="button" onClick={() => actions.checkIn(next!)}>
             Check-in sớm
@@ -345,11 +313,6 @@ function CourtCard({ s, t, canLock, actions }: { s: CourtStatus; t: number; canL
           <Link className={'btn ' + (kind === 'free' ? 'btn-primary' : 'btn-secondary')} to={`/lich-dat-san?san=${court.id}&gio=${Math.floor(t)}`}>
             Đặt ngay
           </Link>
-        )}
-        {canLock && (
-          <button className="btn btn-secondary" type="button" onClick={actions.lock}>
-            <Icon name="lock" /> Khóa 1 giờ
-          </button>
         )}
         <Link className="btn btn-ghost cs-cal" to={`/lich-dat-san?san=${court.id}`}>
           Lịch sân <Icon name="chevronRight" />

@@ -1,9 +1,9 @@
 // Kiểu dữ liệu cho chế độ quản lý (nhân viên) – khớp với website quản trị.
 import type { Activity, Sport } from './domain';
 
-export type Tone = 'success' | 'warning' | 'danger' | 'class' | 'info' | 'neutral' | 'volt' | 'violet';
+export type Tone = 'success' | 'warning' | 'danger' | 'class' | 'info' | 'neutral' | 'volt';
 
-export type SlotState = 'booked' | 'class' | 'pending' | 'blocked';
+export type SlotState = 'booked' | 'class' | 'pending';
 
 export interface AdminBooking {
   id: string;
@@ -17,7 +17,7 @@ export interface AdminBooking {
   checkedInAt?: string; // "19:05"
 }
 
-export type CourtLiveKind = 'inUse' | 'class' | 'pending' | 'blocked' | 'soon' | 'free';
+export type CourtLiveKind = 'inUse' | 'class' | 'pending' | 'soon' | 'free';
 
 export interface CourtLive {
   courtId: string;

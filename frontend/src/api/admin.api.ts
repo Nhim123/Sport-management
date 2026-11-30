@@ -221,7 +221,7 @@ export const bookingPrice = (b: AdminBooking) => (COURTS.find((x) => x.id === b.
 function bookingVerdict(b: AdminBooking): Verdict {
   const t = NOW_HOUR;
   const end = b.start + b.span;
-  if (b.state === 'blocked' || b.state === 'class') return deny('Không phải vé đặt sân', `${b.label} là lịch ${b.state === 'class' ? 'lớp học' : 'khóa sân'}.`);
+  if (b.state === 'class') return deny('Không phải vé đặt sân', `${b.label} là lịch lớp học.`);
   if (b.checkedIn) return { ok: false, tone: 'warning', title: 'Vé đã được dùng', notes: [`${b.label} đã check-in${b.checkedInAt ? ' lúc ' + b.checkedInAt : ''}.`] };
   if (t < b.start - COURT_EARLY) return deny('Chưa tới giờ vào sân', `Giờ đặt ${hm(b.start)} – ${hm(end)}, mở check-in lúc ${hm(b.start - COURT_EARLY)}.`);
   if (t >= end) return deny('Đã hết giờ đặt sân', `Giờ đặt ${hm(b.start)} – ${hm(end)}.`);

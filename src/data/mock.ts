@@ -1,7 +1,7 @@
 // Dữ liệu mẫu lấy từ bản thiết kế Arena – thay bằng API thật khi có backend.
 
 export type Sport = 'cl' | 'pb' | 'tn' | 'bd' | 'br' | 'bc';
-export type SlotState = 'booked' | 'class' | 'pending' | 'blocked';
+export type SlotState = 'booked' | 'class' | 'pending';
 export type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'class' | 'info';
 
 export interface Court {
@@ -13,8 +13,6 @@ export interface Court {
   price: number; // ₫ / giờ
   /** Ẩn khỏi lịch đặt sân, trạng thái sân và app hội viên (vẫn giữ trong danh sách tùy chỉnh) */
   hidden?: boolean;
-  /** Tạm ngừng nhận đặt (bảo trì dài ngày) – cả hàng trên lịch bị khóa */
-  locked?: boolean;
   /** Cho phép bán vé lượt (xé vé) trên sân này */
   ticket?: boolean;
   /** Cho phép pickup (ghép trận) trên sân này */
@@ -90,7 +88,6 @@ export const INITIAL_BOOKINGS: Booking[] = [
   B('cl1', 21, 'pending', 'Chị Lan', 'Chưa cọc'),
   B('cl2', 18, 'booked', 'Minh Khôi'),
   B('cl2', 21, 'booked', 'Hoàng Nam'),
-  B('pba', 15, 'blocked', 'Tưới sân'),
   B('pba', 17, 'booked', 'Nhóm Sáu', undefined, 2),
   B('pba', 20, 'booked', 'Thành Đạt'),
   B('pbb', 18, 'pending', 'Anh Vũ', 'Chưa cọc'),
@@ -98,7 +95,6 @@ export const INITIAL_BOOKINGS: Booking[] = [
   B('tn', 16, 'class', 'Lớp trẻ em', 'HLV Dũng'),
   B('tn', 17, 'class', 'Lớp cơ bản', 'HLV Dũng', 2),
   B('tn', 19, 'booked', 'Ông Phúc'),
-  B('tn', 21, 'blocked', 'Bảo trì đèn', undefined, 2),
   B('bd', 18, 'booked', 'FC Văn Phòng', undefined, 2),
   B('bd', 20, 'booked', 'Team Bình', undefined, 2),
 ];

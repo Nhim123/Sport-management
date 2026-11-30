@@ -9,7 +9,7 @@ import { hh, vnd } from '../../lib/format';
 import { useScheduleView } from '../../lib/scheduleView';
 import { loadBookingModes } from '../../lib/bookingModes';
 import { useBookings } from '../../store/bookings';
-import { lockBookings, sportsIn, useCourts } from '../../store/courts';
+import { sportsIn, useCourts } from '../../store/courts';
 
 type Filter = 'all' | Sport;
 
@@ -47,9 +47,9 @@ export default function Bookings() {
   const sports = sportsIn(visible);
   const activeFilter: Filter = filter !== 'all' && sports.some((s) => s.id === filter) ? filter : 'all';
   const courts = useMemo(() => visible.filter((c) => activeFilter === 'all' || c.sport === activeFilter), [visible, activeFilter]);
-  const gridBookings = useMemo(() => [...bookings, ...lockBookings(visible)], [bookings, visible]);
+  const gridBookings = bookings;
 
-  const court = sel ? (visible.find((c) => c.id === sel.courtId && !c.locked) ?? null) : null;
+  const court = sel ? (visible.find((c) => c.id === sel.courtId) ?? null) : null;
   const member = findMemberByPhone(phone);
 
   // Vé lượt & pickup bật/tắt theo từng sân (cấu hình ở Tùy chỉnh sân).
