@@ -19,7 +19,7 @@ const KIND: Record<CourtStatusKind, { label: string; badge: string; accent: stri
   inUse: { label: 'Đang sử dụng', badge: 'b-success', accent: 'var(--brand)', tint: 'var(--brand-tint)', ink: 'var(--brand-ink)', group: 'busy' },
   class: { label: 'Đang có lớp', badge: 'b-class', accent: 'var(--clay)', tint: 'var(--clay-tint)', ink: 'var(--clay-ink)', group: 'busy' },
   soon: { label: 'Sắp tới lượt', badge: 'b-info', accent: 'var(--info)', tint: 'var(--info-tint)', ink: 'var(--info)', group: 'soon' },
-  free: { label: 'Trống', badge: 'b-outline', accent: 'var(--teal)', tint: 'var(--teal-tint)', ink: 'var(--teal-ink)', group: 'free' },
+  free: { label: 'Trống', badge: 'b-violet', accent: 'var(--violet)', tint: 'var(--violet-tint)', ink: 'var(--violet-ink)', group: 'free' },
   pending: { label: 'Chờ cọc', badge: 'b-warning', accent: 'var(--warning)', tint: 'var(--warning-tint)', ink: 'var(--warning)', group: 'pending' },
   blocked: { label: 'Bảo trì / Khóa', badge: 'b-neutral', accent: 'var(--danger)', tint: 'var(--danger-tint)', ink: 'var(--danger)', group: 'blocked' },
 };
@@ -27,7 +27,7 @@ const KIND: Record<CourtStatusKind, { label: string; badge: string; accent: stri
 const GROUPS: { id: Group; label: string; accent: string; tint: string; ink: string }[] = [
   { id: 'busy', label: 'Đang sử dụng', accent: 'var(--brand)', tint: 'var(--brand-tint)', ink: 'var(--brand-ink)' },
   { id: 'soon', label: 'Sắp tới lượt', accent: 'var(--info)', tint: 'var(--info-tint)', ink: 'var(--info)' },
-  { id: 'free', label: 'Trống', accent: 'var(--teal)', tint: 'var(--teal-tint)', ink: 'var(--teal-ink)' },
+  { id: 'free', label: 'Trống', accent: 'var(--violet)', tint: 'var(--violet-tint)', ink: 'var(--violet-ink)' },
   { id: 'pending', label: 'Chờ cọc', accent: 'var(--warning)', tint: 'var(--warning-tint)', ink: 'var(--warning)' },
   { id: 'blocked', label: 'Bảo trì / Khóa', accent: 'var(--danger)', tint: 'var(--danger-tint)', ink: 'var(--danger)' },
 ];

@@ -26,11 +26,11 @@ const HOURS = Array.from({ length: CLOSE_HOUR - OPEN_HOUR }, (_, i) => OPEN_HOUR
 
 /** Màu đại diện cho trạng thái (thanh tổng quan, dải giờ) */
 const kindColor = (c: Colors, k: CourtLiveKind | AdminBooking['state']) =>
-  k === 'inUse' || k === 'booked' ? c.brand : k === 'class' ? c.clay : k === 'pending' ? c.warning : k === 'blocked' ? c.danger : k === 'soon' ? c.info : c.teal;
+  k === 'inUse' || k === 'booked' ? c.brand : k === 'class' ? c.clay : k === 'pending' ? c.warning : k === 'blocked' ? c.danger : k === 'soon' ? c.info : c.violet;
 
 /** Nền nhạt cho thẻ sân theo trạng thái hiện tại */
 const kindTint = (c: Colors, k: CourtLiveKind) =>
-  k === 'inUse' ? c.brandTint : k === 'class' ? c.clayTint : k === 'pending' ? c.warningTint : k === 'blocked' ? c.dangerTint : k === 'soon' ? c.infoTint : c.tealWash;
+  k === 'inUse' ? c.brandTint : k === 'class' ? c.clayTint : k === 'pending' ? c.warningTint : k === 'blocked' ? c.dangerTint : k === 'soon' ? c.infoTint : c.violetTint;
 
 const mins = (m: number) => (m < 60 ? `${m}′` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}′` : ''}`);
 
@@ -129,7 +129,7 @@ export default function AdminCourtStatus() {
                   </>
                 ) : (
                   <>
-                    <T size={12} color={c.tealInk} numberOfLines={1}>Trống {mins(l.minutesLeft)}</T>
+                    <T size={12} color={c.violetInk} numberOfLines={1}>Trống {mins(l.minutesLeft)}</T>
                     <T size={11} color={c.inkMuted} numberOfLines={1}>{l.next ? `Tiếp: ${hh(l.next.start)} · ${l.next.label}` : 'Trống tới khi đóng cửa'}</T>
                   </>
                 )}
