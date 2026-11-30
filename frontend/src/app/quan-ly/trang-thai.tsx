@@ -28,6 +28,10 @@ const HOURS = Array.from({ length: CLOSE_HOUR - OPEN_HOUR }, (_, i) => OPEN_HOUR
 const kindColor = (c: Colors, k: CourtLiveKind | AdminBooking['state']) =>
   k === 'inUse' || k === 'booked' ? c.brand : k === 'class' ? c.clay : k === 'pending' ? c.warning : k === 'blocked' ? c.danger : k === 'soon' ? c.info : c.teal;
 
+/** Nền nhạt cho thẻ sân theo trạng thái hiện tại */
+const kindTint = (c: Colors, k: CourtLiveKind) =>
+  k === 'inUse' ? c.brandTint : k === 'class' ? c.clayTint : k === 'pending' ? c.warningTint : k === 'blocked' ? c.dangerTint : k === 'soon' ? c.infoTint : c.tealWash;
+
 const mins = (m: number) => (m < 60 ? `${m}′` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}′` : ''}`);
 
 /** Trạng thái sân lúc này – lưới hình sân theo môn, chạm để xem chi tiết & thao tác */
@@ -101,7 +105,7 @@ export default function AdminCourtStatus() {
                 setOpenId(ct.id);
                 setNotice(null);
               }}
-              style={({ pressed }) => [st.tile, { backgroundColor: c.surfaceRaised, borderColor: l.kind === 'pending' ? c.warning : c.line, opacity: pressed ? 0.85 : 1 }]}
+              style={({ pressed }) => [st.tile, { backgroundColor: kindTint(c, l.kind), borderColor: kindColor(c, l.kind), opacity: pressed ? 0.85 : 1 }]}
             >
               <View>
                 <CourtArt sport={ct.sport} kind={l.kind} />

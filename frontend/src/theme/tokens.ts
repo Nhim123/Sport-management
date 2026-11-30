@@ -28,6 +28,7 @@ const light = {
   teal: '#0c7d70',
   tealTint: '#d4efe9',
   tealInk: '#08564c',
+  tealWash: '#eef8f5',
   slotBlocked: '#e3e1d9',
   passBg: '#151a16',
   passInk: '#eef0ea',
