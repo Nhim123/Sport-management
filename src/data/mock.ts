@@ -32,6 +32,8 @@ export interface Booking {
   /** Pickup / xé vé: số vé đã xé (số người) và sức chứa ca */
   players?: number;
   capacity?: number;
+  /** Pickup / xé vé: giá vé mỗi người của riêng ca này (trống = giá chung trong Cài đặt) */
+  unitPrice?: number;
   /** Khách đã báo trả tiền qua app, đang chờ CHỦ SÂN xác nhận đã nhận được tiền (app không giữ tiền) */
   awaitingConfirm?: boolean;
   /** Số tiền khách báo đã trả (₫) — hiển thị ở thông báo xác nhận */

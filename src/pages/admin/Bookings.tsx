@@ -17,6 +17,7 @@ type Mode = 'court' | 'pickup';
 
 /** Nhãn trên lịch cho ca pickup / xé vé (một chế độ: mở sân chung, bán vé theo người) */
 const sessionLabel = (count: number, cap: number) => `Pickup ${count}/${cap}`;
+const toPrice = (raw: string) => Number(raw.replace(/\D/g, '').slice(0, 9)) || 0;
 
 export default function Bookings() {
   const { bookings, addBooking, updateBooking, removeBooking, isFree } = useBookings();
@@ -43,6 +44,8 @@ export default function Bookings() {
   const [mode, setMode] = useState<Mode>('court');
   const [cap, setCap] = useState(modes.pickupCap);
   const [players, setPlayers] = useState(1);
+  // Giá vé của ca sắp mở – mặc định lấy giá chung, sửa được ngay tại đây
+  const [unitPrice, setUnitPrice] = useState(modes.pickupPrice);
   // Ca pickup / xé vé đang mở trên lịch – bấm vào để thêm người, xé vé
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -130,8 +133,9 @@ export default function Bookings() {
       mode: 'pickup',
       players,
       capacity: cap,
+      unitPrice,
       label: sessionLabel(players, cap),
-      sub: `${vnd(modes.pickupPrice)}/vé`,
+      sub: `${vnd(unitPrice)}/vé`,
     });
     setNotice(
       `Đã mở ca pickup / xé vé ${court.name}, ${hh(sel.hour)}–${hh(sel.hour + dur)} · ${players}/${cap} người.` +
@@ -140,6 +144,7 @@ export default function Bookings() {
     setSel(null);
     setDur(1);
     setMode('court');
+    setUnitPrice(modes.pickupPrice);
     setSessionId(created.id);
   };
 
@@ -237,7 +242,9 @@ export default function Bookings() {
               <SessionPanel
                 b={session}
                 courtName={visible.find((c) => c.id === session.courtId)?.name ?? ''}
-                price={modes.pickupPrice}
+                price={session.unitPrice ?? modes.pickupPrice}
+                defaultPrice={modes.pickupPrice}
+                onPrice={(v) => updateBooking(session.id, { unitPrice: v, sub: `${vnd(v)}/vé` })}
                 confirmClose={confirmClose}
                 onChange={(d) => changeCount(session, d)}
                 onClose={() => (confirmClose ? closeSession(session) : setConfirmClose(true))}
@@ -305,13 +312,14 @@ export default function Bookings() {
                         <input className="inp" type="number" min={1} max={cap} value={players} onChange={(e) => setPlayers(Math.max(1, Math.min(cap, Number(e.target.value) || 1)))} />
                       </label>
                     </div>
+                    <PriceField value={unitPrice} defaultPrice={modes.pickupPrice} onChange={setUnitPrice} />
                     <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
                       <div className="line" style={{ alignItems: 'baseline' }}>
-                        <span className="muted">{vnd(modes.pickupPrice)}/vé · còn {Math.max(0, cap - players)} chỗ</span>
-                        <span className="num" style={{ fontSize: 32, fontWeight: 600 }}>{vnd(modes.pickupPrice * players)}</span>
+                        <span className="muted">{vnd(unitPrice)}/vé · còn {Math.max(0, cap - players)} chỗ</span>
+                        <span className="num" style={{ fontSize: 32, fontWeight: 600 }}>{vnd(unitPrice * players)}</span>
                       </div>
                     </div>
-                    <button className="btn btn-primary" type="button" disabled={!fits} onClick={createSession}>Mở ca pickup / xé vé</button>
+                    <button className="btn btn-primary" type="button" disabled={!fits || !unitPrice} onClick={createSession}>Mở ca pickup / xé vé</button>
                   </>
                 )}
 
@@ -382,6 +390,8 @@ function SessionPanel({
   b,
   courtName,
   price,
+  defaultPrice,
+  onPrice,
   confirmClose,
   onChange,
   onClose,
@@ -390,6 +400,8 @@ function SessionPanel({
   b: Booking;
   courtName: string;
   price: number;
+  defaultPrice: number;
+  onPrice: (v: number) => void;
   confirmClose: boolean;
   onChange: (d: number) => void;
   onClose: () => void;
@@ -412,6 +424,8 @@ function SessionPanel({
           Chủ nhật 18/10 · <b style={{ color: 'var(--ink)' }}>{hh(b.start)} – {hh(b.start + b.span)}</b> · {vnd(price)}/vé
         </p>
       </div>
+
+      <PriceField value={price} defaultPrice={defaultPrice} onChange={(v) => v > 0 && onPrice(v)} />
 
       <div className="sess-count">
         <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -448,5 +462,28 @@ function SessionPanel({
         {confirmClose ? 'Xác nhận huỷ ca' : 'Huỷ ca này'}
       </button>
     </>
+  );
+}
+
+/** Ô giá vé / người cho ca pickup / xé vé – mặc định giá chung trong Cài đặt, sửa riêng cho từng ca */
+function PriceField({ value, defaultPrice, onChange }: { value: number; defaultPrice: number; onChange: (v: number) => void }) {
+  const custom = value !== defaultPrice;
+  return (
+    <label className="field">
+      Giá vé / người (₫)
+      <input className="inp" inputMode="numeric" value={value ? value.toLocaleString('vi-VN') : ''} onChange={(e) => onChange(toPrice(e.target.value))} aria-invalid={!value} />
+      {!value ? (
+        <span className="field-err" role="alert">Nhập giá vé.</span>
+      ) : custom ? (
+        <span className="field-hint">
+          Giá riêng cho ca này (giá chung {vnd(defaultPrice)}) ·{' '}
+          <button type="button" className="link-btn" onClick={() => onChange(defaultPrice)}>
+            Dùng giá chung
+          </button>
+        </span>
+      ) : (
+        <span className="field-hint">Giá chung trong Cài đặt – sửa để đặt giá riêng cho ca này.</span>
+      )}
+    </label>
   );
 }
