@@ -9,13 +9,19 @@ import { hh, vnd } from '../../lib/format';
 import { useScheduleView } from '../../lib/scheduleView';
 import { loadBookingModes } from '../../lib/bookingModes';
 import { useBookings } from '../../store/bookings';
+import type { Booking } from '../../data/mock';
 import { sportsIn, useCourts } from '../../store/courts';
 
 type Filter = 'all' | Sport;
+type Mode = 'court' | 'pickup' | 'ticket';
+
+const MODE_NAME: Record<Exclude<Mode, 'court'>, string> = { pickup: 'pickup', ticket: 'xé vé' };
+/** Nhãn hiển thị trên lịch cho ca pickup / xé vé */
+const sessionLabel = (mode: 'pickup' | 'ticket', count: number, cap: number) => `${mode === 'pickup' ? 'Pickup' : 'Xé vé'} ${count}/${cap}`;
 
 export default function Bookings() {
-  const { bookings, addBooking, isFree } = useBookings();
-  const { visible } = useCourts();
+  const { bookings, addBooking, updateBooking, removeBooking, isFree } = useBookings();
+  const { visible, updateCourt } = useCourts();
   const [view, setView] = useScheduleView();
 
   // ?san=cl2&gio=19 từ trang Trạng thái sân: lọc theo môn của sân và chọn sẵn ô giờ
@@ -35,11 +41,17 @@ export default function Bookings() {
   const [weekly, setWeekly] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [modes] = useState(loadBookingModes);
-  const [mode, setMode] = useState<'court' | 'pickup'>('court');
+  const [mode, setMode] = useState<Mode>('court');
   const [withTicket, setWithTicket] = useState(false); // kèm bán vé lượt khi đặt nguyên sân
   const [tickets, setTickets] = useState(2);
   const [cap, setCap] = useState(modes.pickupCap);
   const [players, setPlayers] = useState(1);
+  const [ticketCap, setTicketCap] = useState(12);
+  const [ticketStart, setTicketStart] = useState(0);
+  // Ca pickup / xé vé đang mở trên lịch – bấm vào để thêm người, xé vé
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const session = bookings.find((b) => b.id === sessionId && (b.mode === 'pickup' || b.mode === 'ticket')) ?? null;
 
   const [editing, setEditing] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
@@ -52,11 +64,11 @@ export default function Bookings() {
   const court = sel ? (visible.find((c) => c.id === sel.courtId) ?? null) : null;
   const member = findMemberByPhone(phone);
 
-  // Vé lượt & pickup bật/tắt theo từng sân (cấu hình ở Tùy chỉnh sân).
-  // Pickup là chế độ riêng; vé lượt là lựa chọn kèm (tick) ngay trong form đặt nguyên sân.
+  // Vé lượt & pickup bật/tắt theo từng sân. Ở đây luôn chọn được cả 3 chế độ:
+  // mở ca pickup / xé vé trên sân chưa bật sẽ tự bật chế độ đó cho sân.
   const allowTicket = !!court?.ticket;
-  const allowPickup = !!court?.pickup;
-  const bmode: 'court' | 'pickup' = mode === 'pickup' && allowPickup ? 'pickup' : 'court';
+  const bmode: Mode = mode;
+  const needsEnable = !!court && bmode !== 'court' && !court[bmode];
 
   const fits = !!sel && !!court && sel.hour >= view.from && sel.hour + dur <= view.to && isFree(sel.courtId, sel.hour, dur);
   const subtotal = court ? court.price * dur : 0;
@@ -67,7 +79,33 @@ export default function Bookings() {
 
   const pick = (courtId: string, hour: number) => {
     setSel({ courtId, hour });
+    setSessionId(null);
     setNotice(null);
+  };
+
+  const openSession = (b: Booking) => {
+    setSessionId(b.id);
+    setSel(null);
+    setConfirmClose(false);
+    setNotice(null);
+  };
+
+  /** Pickup: thêm / bớt người · Xé vé: xé thêm / hoàn vé */
+  const changeCount = (b: Booking, d: number) => {
+    const m = b.mode as 'pickup' | 'ticket';
+    const capN = b.capacity ?? 0;
+    const cur = (m === 'pickup' ? b.players : b.tickets) ?? 0;
+    const next = Math.max(0, Math.min(capN, cur + d));
+    if (next === cur) return;
+    updateBooking(b.id, { ...(m === 'pickup' ? { players: next } : { tickets: next }), label: sessionLabel(m, next, capN) });
+  };
+
+  const closeSession = (b: Booking) => {
+    const name = visible.find((c) => c.id === b.courtId)?.name ?? '';
+    removeBooking(b.id);
+    setSessionId(null);
+    setConfirmClose(false);
+    setNotice(`Đã huỷ ca ${b.mode === 'pickup' ? 'pickup' : 'xé vé'} ${name}, ${hh(b.start)}–${hh(b.start + b.span)}.`);
   };
 
   const create = (pending: boolean) => {
@@ -95,13 +133,30 @@ export default function Bookings() {
     setWithTicket(false);
   };
 
-  const createPickup = () => {
+  const createSession = (m: 'pickup' | 'ticket') => {
     if (!sel || !court || !fits) return;
-    addBooking({ courtId: sel.courtId, start: sel.hour, span: dur, state: 'booked', mode: 'pickup', players, capacity: cap, label: `Pickup ${players}/${cap}`, sub: `${vnd(modes.pickupPrice)}/người` });
-    setNotice(`Đã mở trận pickup ${court.name}, ${hh(sel.hour)}–${hh(sel.hour + dur)} · ${players}/${cap} người.`);
+    if (!court[m]) updateCourt(court.id, { [m]: true });
+    const count = m === 'pickup' ? players : ticketStart;
+    const capN = m === 'pickup' ? cap : ticketCap;
+    const created = addBooking({
+      courtId: sel.courtId,
+      start: sel.hour,
+      span: dur,
+      state: 'booked',
+      mode: m,
+      ...(m === 'pickup' ? { players: count } : { tickets: count }),
+      capacity: capN,
+      label: sessionLabel(m, count, capN),
+      sub: m === 'pickup' ? `${vnd(modes.pickupPrice)}/người` : `${vnd(modes.ticketPrice)}/vé`,
+    });
+    setNotice(
+      `Đã mở ca ${MODE_NAME[m]} ${court.name}, ${hh(sel.hour)}–${hh(sel.hour + dur)} · ${count}/${capN} ${m === 'pickup' ? 'người' : 'vé'}.` +
+        (needsEnable ? ` Đã bật ${MODE_NAME[m]} cho sân này.` : ''),
+    );
     setSel(null);
     setDur(1);
     setMode('court');
+    setSessionId(created.id);
   };
 
   const toggleEditing = () => {
@@ -169,6 +224,8 @@ export default function Bookings() {
             dense={view.dense}
             selected={!editing && sel ? { ...sel, span: fits ? dur : 1 } : null}
             onPick={editing ? undefined : pick}
+            onSessionClick={editing ? undefined : openSession}
+            activeBookingId={editing ? null : sessionId}
             onCourtClick={editing ? (id) => setEditId((cur) => (cur === id ? null : id)) : undefined}
             activeCourtId={editId}
           />
@@ -192,10 +249,22 @@ export default function Bookings() {
               </div>
             )}
 
-            {!court || !sel ? (
+            {session ? (
+              <SessionPanel
+                b={session}
+                courtName={visible.find((c) => c.id === session.courtId)?.name ?? ''}
+                price={session.mode === 'pickup' ? modes.pickupPrice : modes.ticketPrice}
+                confirmClose={confirmClose}
+                onChange={(d) => changeCount(session, d)}
+                onClose={() => (confirmClose ? closeSession(session) : setConfirmClose(true))}
+                onBack={() => setSessionId(null)}
+              />
+            ) : !court || !sel ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <span className="lbl">Đơn đặt sân mới</span>
-                <p className="muted" style={{ fontSize: 14 }}>Chọn một ô trống trên lịch để tạo đơn.</p>
+                <p className="muted" style={{ fontSize: 14 }}>
+                  Chọn một ô trống trên lịch để đặt nguyên sân, mở ca pickup hoặc xé vé. Bấm vào ca pickup / xé vé đang có để thêm người.
+                </p>
               </div>
             ) : (
               <>
@@ -210,15 +279,21 @@ export default function Bookings() {
                   Chủ nhật 18/10 · <b style={{ color: 'var(--ink)' }}>{hh(sel.hour)} – {hh(sel.hour + dur)}</b>
                 </p>
 
-                {allowPickup && (
-                  <div className="field">
-                    <span id="bk-mode">Chế độ đặt</span>
-                    <div className="seg seg-wrap" role="radiogroup" aria-labelledby="bk-mode">
-                      <button type="button" role="radio" aria-checked={bmode === 'court'} className={bmode === 'court' ? 'on' : ''} onClick={() => setMode('court')}>Nguyên sân</button>
-                      <button type="button" role="radio" aria-checked={bmode === 'pickup'} className={bmode === 'pickup' ? 'on' : ''} onClick={() => setMode('pickup')}>Pickup</button>
-                    </div>
+                <div className="field">
+                  <span id="bk-mode">Chế độ đặt</span>
+                  <div className="seg seg-wrap" role="radiogroup" aria-labelledby="bk-mode">
+                    {([['court', 'Nguyên sân'], ['pickup', 'Pickup'], ['ticket', 'Xé vé']] as [Mode, string][]).map(([id, label]) => (
+                      <button key={id} type="button" role="radio" aria-checked={bmode === id} className={bmode === id ? 'on' : ''} onClick={() => setMode(id)}>
+                        {label}
+                      </button>
+                    ))}
                   </div>
-                )}
+                  {needsEnable && (
+                    <span className="field-hint">
+                      {court.name} chưa bật {MODE_NAME[bmode as 'pickup' | 'ticket']} – mở ca này sẽ bật luôn cho sân.
+                    </span>
+                  )}
+                </div>
 
                 <label className="field">
                   Thời lượng
@@ -252,7 +327,29 @@ export default function Bookings() {
                         <span className="num" style={{ fontSize: 32, fontWeight: 600 }}>{vnd(modes.pickupPrice * players)}</span>
                       </div>
                     </div>
-                    <button className="btn btn-primary" type="button" disabled={!fits} onClick={createPickup}>Mở trận pickup</button>
+                    <button className="btn btn-primary" type="button" disabled={!fits} onClick={() => createSession('pickup')}>Mở trận pickup</button>
+                  </>
+                )}
+
+                {bmode === 'ticket' && (
+                  <>
+                    <div className="ce-row2">
+                      <label className="field">
+                        Giới hạn vé
+                        <input className="inp" type="number" min={1} max={60} value={ticketCap} onChange={(e) => { const v = Math.max(1, Math.min(60, Number(e.target.value) || 1)); setTicketCap(v); setTicketStart((n) => Math.min(n, v)); }} />
+                      </label>
+                      <label className="field">
+                        Xé ngay (vé)
+                        <input className="inp" type="number" min={0} max={ticketCap} value={ticketStart} onChange={(e) => setTicketStart(Math.max(0, Math.min(ticketCap, Number(e.target.value) || 0)))} />
+                      </label>
+                    </div>
+                    <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
+                      <div className="line" style={{ alignItems: 'baseline' }}>
+                        <span className="muted">{vnd(modes.ticketPrice)}/vé · còn {Math.max(0, ticketCap - ticketStart)} vé</span>
+                        <span className="num" style={{ fontSize: 32, fontWeight: 600 }}>{vnd(modes.ticketPrice * ticketStart)}</span>
+                      </div>
+                    </div>
+                    <button className="btn btn-primary" type="button" disabled={!fits} onClick={() => createSession('ticket')}>Mở ca xé vé</button>
                   </>
                 )}
 
@@ -335,5 +432,81 @@ export default function Bookings() {
         )}
       </aside>
     </div>
+  );
+}
+
+/** Quản lý một ca đang mở: pickup thêm / bớt người, xé vé thêm / hoàn vé */
+function SessionPanel({
+  b,
+  courtName,
+  price,
+  confirmClose,
+  onChange,
+  onClose,
+  onBack,
+}: {
+  b: Booking;
+  courtName: string;
+  price: number;
+  confirmClose: boolean;
+  onChange: (d: number) => void;
+  onClose: () => void;
+  onBack: () => void;
+}) {
+  const pickup = b.mode === 'pickup';
+  const count = (pickup ? b.players : b.tickets) ?? 0;
+  const cap = b.capacity ?? 0;
+  const full = count >= cap;
+  const unit = pickup ? 'người' : 'vé';
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span className={'badge ' + (pickup ? 'b-info' : 'b-ticket')}>{pickup ? 'Pickup' : 'Xé vé'}</span>
+        <button className="btn btn-ghost btn-sm" type="button" style={{ marginLeft: 'auto' }} onClick={onBack}>
+          Đóng
+        </button>
+      </div>
+      <div>
+        <h2 style={{ margin: 0, font: '700 32px/36px var(--font-display)' }}>{courtName}</h2>
+        <p style={{ marginTop: 4, fontSize: 14, color: 'var(--ink-muted)' }}>
+          Chủ nhật 18/10 · <b style={{ color: 'var(--ink)' }}>{hh(b.start)} – {hh(b.start + b.span)}</b> · {vnd(price)}/{unit}
+        </p>
+      </div>
+
+      <div className="sess-count">
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span className="lbl">{pickup ? 'Người đã vào trận' : 'Vé đã xé'}</span>
+          <span className="num">
+            {count}
+            <span className="muted" style={{ fontSize: 18 }}>/{cap}</span>
+          </span>
+        </div>
+        <div className="sess-btns">
+          <button className="btn btn-secondary btn-icon" type="button" aria-label={pickup ? 'Bớt một người' : 'Hoàn một vé'} disabled={count <= 0} onClick={() => onChange(-1)}>
+            −
+          </button>
+          <button className="btn btn-primary btn-icon" type="button" aria-label={pickup ? 'Thêm một người' : 'Xé thêm một vé'} disabled={full} onClick={() => onChange(1)}>
+            +
+          </button>
+        </div>
+      </div>
+      <div className="meter" role="progressbar" aria-label={pickup ? 'Số chỗ đã có người' : 'Số vé đã xé'} aria-valuemin={0} aria-valuemax={cap} aria-valuenow={count}>
+        <div style={{ width: `${cap ? (count / cap) * 100 : 0}%`, background: pickup ? 'var(--info)' : 'var(--brand)' }} />
+      </div>
+      <p className="muted" style={{ fontSize: 13, marginTop: -6 }}>{full ? `Đã đủ ${cap} ${unit}.` : `Còn ${cap - count} ${unit === 'người' ? 'chỗ' : 'vé'}.`}</p>
+
+      <button className="btn btn-primary" type="button" disabled={full} onClick={() => onChange(1)}>
+        {pickup ? '+ Thêm người vào trận' : 'Xé 1 vé'}
+      </button>
+
+      <div className="line" style={{ alignItems: 'baseline', borderTop: '1px solid var(--line)', paddingTop: 16 }}>
+        <span className="muted">Đã thu {vnd(price)} × {count}</span>
+        <span className="num" style={{ fontSize: 32, fontWeight: 600 }}>{vnd(price * count)}</span>
+      </div>
+
+      <button className={'btn ' + (confirmClose ? 'btn-danger' : 'btn-ghost')} type="button" onClick={onClose}>
+        {confirmClose ? 'Xác nhận huỷ ca' : 'Huỷ ca này'}
+      </button>
+    </>
   );
 }

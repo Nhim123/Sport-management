@@ -55,8 +55,8 @@ export const SPORTS: { id: Sport; label: string; short: string }[] = [
 
 export const COURTS: Court[] = [
   { id: 'cl1', name: 'Cầu lông 1', kind: 'Thảm PVC', mobileKind: 'Thảm PVC · trong nhà', sport: 'cl', price: 150000 },
-  { id: 'cl2', name: 'Cầu lông 2', kind: 'Thảm PVC', mobileKind: 'Thảm PVC · trong nhà', sport: 'cl', price: 150000 },
-  { id: 'pba', name: 'Pickleball A', kind: 'Ngoài trời', mobileKind: 'Ngoài trời · có mái', sport: 'pb', price: 180000 },
+  { id: 'cl2', name: 'Cầu lông 2', kind: 'Thảm PVC', mobileKind: 'Thảm PVC · trong nhà', sport: 'cl', price: 150000, ticket: true },
+  { id: 'pba', name: 'Pickleball A', kind: 'Ngoài trời', mobileKind: 'Ngoài trời · có mái', sport: 'pb', price: 180000, pickup: true },
   { id: 'pbb', name: 'Pickleball B', kind: 'Ngoài trời', mobileKind: 'Ngoài trời', sport: 'pb', price: 180000 },
   { id: 'tn', name: 'Tennis', kind: 'Sân cứng', mobileKind: 'Sân cứng · đèn LED', sport: 'tn', price: 250000 },
   { id: 'bd', name: 'Bóng đá mini', kind: 'Cỏ nhân tạo 5v5', mobileKind: 'Cỏ nhân tạo', sport: 'bd', price: 450000 },
@@ -86,8 +86,10 @@ export const INITIAL_BOOKINGS: Booking[] = [
   B('cl1', 17, 'booked', 'Anh Tuấn'),
   B('cl1', 18, 'booked', 'CLB Phượng Hoàng', undefined, 2),
   B('cl1', 21, 'pending', 'Chị Lan', 'Chưa cọc'),
+  { ...B('cl2', 16, 'booked', 'Xé vé 6/12', '50.000₫/vé', 2), mode: 'ticket', tickets: 6, capacity: 12 },
   B('cl2', 18, 'booked', 'Minh Khôi'),
   B('cl2', 21, 'booked', 'Hoàng Nam'),
+  { ...B('pba', 15, 'booked', 'Pickup 5/8', '60.000₫/người', 2), mode: 'pickup', players: 5, capacity: 8 },
   B('pba', 17, 'booked', 'Nhóm Sáu', undefined, 2),
   B('pba', 20, 'booked', 'Thành Đạt'),
   B('pbb', 18, 'pending', 'Anh Vũ', 'Chưa cọc'),
