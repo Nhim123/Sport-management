@@ -7,7 +7,7 @@ import { SportBadge } from '../../components/SportIcon';
 import { MEMBER_DISCOUNT, NOW_HOUR, TODAY_LABEL, findMemberByPhone, type Sport } from '../../data/mock';
 import { hh, vnd } from '../../lib/format';
 import { useScheduleView } from '../../lib/scheduleView';
-import { loadBookingModes } from '../../lib/bookingModes';
+import { PICKUP_DEFAULT_CAP, PICKUP_DEFAULT_PRICE, loadBookingModes } from '../../lib/bookingModes';
 import { useBookings } from '../../store/bookings';
 import type { Booking } from '../../data/mock';
 import { sportsIn, useCourts } from '../../store/courts';
@@ -42,10 +42,10 @@ export default function Bookings() {
   const [notice, setNotice] = useState<string | null>(null);
   const [modes] = useState(loadBookingModes);
   const [mode, setMode] = useState<Mode>('court');
-  const [cap, setCap] = useState(modes.pickupCap);
+  const [cap, setCap] = useState(PICKUP_DEFAULT_CAP);
   const [players, setPlayers] = useState(1);
-  // Giá vé của ca sắp mở – mặc định lấy giá chung, sửa được ngay tại đây
-  const [unitPrice, setUnitPrice] = useState(modes.pickupPrice);
+  // Giá vé của ca sắp mở – đặt ngay tại đây (không cấu hình ở Cài đặt)
+  const [unitPrice, setUnitPrice] = useState(PICKUP_DEFAULT_PRICE);
   // Ca pickup / xé vé đang mở trên lịch – bấm vào để thêm người, xé vé
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -63,7 +63,9 @@ export default function Bookings() {
   const member = findMemberByPhone(phone);
 
   // Pickup / xé vé bật theo từng sân; mở ca trên sân chưa bật sẽ tự bật cho sân.
-  const bmode: Mode = mode;
+  // Chỉ hiện các chế độ cơ sở đã bật trong Cài đặt → Chế độ đặt sân
+  const enabled: Mode[] = (['court', 'pickup'] as Mode[]).filter((m) => modes[m]);
+  const bmode: Mode = enabled.includes(mode) ? mode : enabled[0];
   const needsEnable = !!court && bmode === 'pickup' && !court.pickup;
 
   const fits = !!sel && !!court && sel.hour >= view.from && sel.hour + dur <= view.to && isFree(sel.courtId, sel.hour, dur);
@@ -144,7 +146,7 @@ export default function Bookings() {
     setSel(null);
     setDur(1);
     setMode('court');
-    setUnitPrice(modes.pickupPrice);
+
     setSessionId(created.id);
   };
 
@@ -242,8 +244,7 @@ export default function Bookings() {
               <SessionPanel
                 b={session}
                 courtName={visible.find((c) => c.id === session.courtId)?.name ?? ''}
-                price={session.unitPrice ?? modes.pickupPrice}
-                defaultPrice={modes.pickupPrice}
+                price={session.unitPrice ?? PICKUP_DEFAULT_PRICE}
                 onPrice={(v) => updateBooking(session.id, { unitPrice: v, sub: `${vnd(v)}/vé` })}
                 confirmClose={confirmClose}
                 onChange={(d) => changeCount(session, d)}
@@ -272,6 +273,7 @@ export default function Bookings() {
 
                 <div className="field">
                   <span id="bk-mode">Chế độ đặt</span>
+                  {enabled.length > 1 ? (
                   <div className="seg seg-wrap" role="radiogroup" aria-labelledby="bk-mode">
                     {([['court', 'Nguyên sân'], ['pickup', 'Pickup / Xé vé']] as [Mode, string][]).map(([id, label]) => (
                       <button key={id} type="button" role="radio" aria-checked={bmode === id} className={bmode === id ? 'on' : ''} onClick={() => setMode(id)}>
@@ -279,6 +281,9 @@ export default function Bookings() {
                       </button>
                     ))}
                   </div>
+                  ) : (
+                    <b style={{ fontSize: 14 }}>{bmode === 'court' ? 'Nguyên sân' : 'Pickup / Xé vé'}</b>
+                  )}
                   {needsEnable && (
                     <span className="field-hint">
                       {court.name} chưa bật pickup / xé vé – mở ca này sẽ bật luôn cho sân.
@@ -312,7 +317,7 @@ export default function Bookings() {
                         <input className="inp" type="number" min={1} max={cap} value={players} onChange={(e) => setPlayers(Math.max(1, Math.min(cap, Number(e.target.value) || 1)))} />
                       </label>
                     </div>
-                    <PriceField value={unitPrice} defaultPrice={modes.pickupPrice} onChange={setUnitPrice} />
+                    <PriceField value={unitPrice} onChange={setUnitPrice} />
                     <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
                       <div className="line" style={{ alignItems: 'baseline' }}>
                         <span className="muted">{vnd(unitPrice)}/vé · còn {Math.max(0, cap - players)} chỗ</span>
@@ -390,7 +395,6 @@ function SessionPanel({
   b,
   courtName,
   price,
-  defaultPrice,
   onPrice,
   confirmClose,
   onChange,
@@ -400,7 +404,6 @@ function SessionPanel({
   b: Booking;
   courtName: string;
   price: number;
-  defaultPrice: number;
   onPrice: (v: number) => void;
   confirmClose: boolean;
   onChange: (d: number) => void;
@@ -425,7 +428,7 @@ function SessionPanel({
         </p>
       </div>
 
-      <PriceField value={price} defaultPrice={defaultPrice} onChange={(v) => v > 0 && onPrice(v)} />
+      <PriceField value={price} onChange={(v) => v > 0 && onPrice(v)} />
 
       <div className="sess-count">
         <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -465,25 +468,13 @@ function SessionPanel({
   );
 }
 
-/** Ô giá vé / người cho ca pickup / xé vé – mặc định giá chung trong Cài đặt, sửa riêng cho từng ca */
-function PriceField({ value, defaultPrice, onChange }: { value: number; defaultPrice: number; onChange: (v: number) => void }) {
-  const custom = value !== defaultPrice;
+/** Ô giá vé / người cho ca pickup / xé vé – đặt riêng cho từng ca */
+function PriceField({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
     <label className="field">
       Giá vé / người (₫)
       <input className="inp" inputMode="numeric" value={value ? value.toLocaleString('vi-VN') : ''} onChange={(e) => onChange(toPrice(e.target.value))} aria-invalid={!value} />
-      {!value ? (
-        <span className="field-err" role="alert">Nhập giá vé.</span>
-      ) : custom ? (
-        <span className="field-hint">
-          Giá riêng cho ca này (giá chung {vnd(defaultPrice)}) ·{' '}
-          <button type="button" className="link-btn" onClick={() => onChange(defaultPrice)}>
-            Dùng giá chung
-          </button>
-        </span>
-      ) : (
-        <span className="field-hint">Giá chung trong Cài đặt – sửa để đặt giá riêng cho ca này.</span>
-      )}
+      {!value ? <span className="field-err" role="alert">Nhập giá vé.</span> : <span className="field-hint">Áp dụng cho ca này.</span>}
     </label>
   );
 }
