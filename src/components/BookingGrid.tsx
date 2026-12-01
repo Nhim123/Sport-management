@@ -10,8 +10,6 @@ const STATE_LABEL: Record<SlotState | 'free', string> = {
   free: 'Trống',
 };
 
-const MODE_LABEL = { pickup: 'Pickup', ticket: 'Xé vé' } as const;
-
 interface Props {
   courts: Court[];
   bookings: Booking[];
@@ -24,7 +22,7 @@ interface Props {
   dense?: boolean;
   selected?: { courtId: string; hour: number; span: number } | null;
   onPick?: (courtId: string, hour: number) => void;
-  /** Bấm vào ca pickup / xé vé để thêm người, xé vé */
+  /** Bấm vào ca pickup / xé vé để xé thêm vé */
   onSessionClick?: (b: Booking) => void;
   activeBookingId?: string | null;
   /** Chế độ tùy chỉnh: bấm vào tên sân để sửa */
@@ -86,9 +84,9 @@ export function BookingGrid({
                 .filter((x) => x.courtId === c.id && x !== b && x.start > h)
                 .reduce((m, x) => Math.min(m, x.start), Infinity);
               const span = Math.min(b.start + b.span, to, nextStart) - h;
-              const session = b.mode === 'pickup' || b.mode === 'ticket' ? b.mode : null;
-              const cls = 'slot ' + (session ? 's-' + session : 's-' + b.state) + (b.id === activeBookingId ? ' s-on' : '');
-              const title = `${c.name} ${hh(h)} – ${session ? MODE_LABEL[session] : STATE_LABEL[b.state]}: ${b.label}`;
+              const session = b.mode === 'pickup';
+              const cls = 'slot ' + (session ? 's-pickup' : 's-' + b.state) + (b.id === activeBookingId ? ' s-on' : '');
+              const title = `${c.name} ${hh(h)} – ${session ? 'Pickup / Xé vé' : STATE_LABEL[b.state]}: ${b.label}`;
               const body = (
                 <>
                   <b>{b.label}</b>
@@ -178,8 +176,7 @@ export function BookingLegend({ withSelected }: { withSelected?: boolean }) {
       <span className="badge b-success">Đã đặt</span>
       <span className="badge b-class">Lớp học / PT</span>
       <span className="badge b-warning">Chờ cọc</span>
-      <span className="badge b-info">Pickup</span>
-      <span className="badge b-ticket">Xé vé</span>
+      <span className="badge b-info">Pickup / Xé vé</span>
       {withSelected && <span className="badge b-volt">Đang chọn</span>}
     </div>
   );

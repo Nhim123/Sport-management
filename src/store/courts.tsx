@@ -25,7 +25,9 @@ function load(): Court[] {
     const raw = localStorage.getItem(KEY);
     if (!raw) return COURTS;
     const v: unknown = JSON.parse(raw);
-    if (Array.isArray(v) && v.length && v.every(isCourt)) return v.map((c) => ({ ...c, mobileKind: c.mobileKind ?? c.kind }));
+    if (Array.isArray(v) && v.length && v.every(isCourt))
+      // Sân cũ bật "vé lượt" nay tính là bật pickup / xé vé
+      return (v as (Court & { ticket?: boolean })[]).map(({ ticket, ...c }) => ({ ...c, mobileKind: c.mobileKind ?? c.kind, pickup: c.pickup || ticket || undefined }));
   } catch {
     /* dữ liệu hỏng hoặc không đọc được – dùng mặc định */
   }

@@ -54,7 +54,7 @@ const SECTIONS: { id: SectionId; label: string; icon: IconName; desc: string }[]
   { id: 'account', label: 'Tài khoản quản trị', icon: 'lock', desc: 'Mỗi cơ sở chỉ có một tài khoản quản trị. Nhân viên không có tài khoản đăng nhập riêng.' },
   { id: 'hours', label: 'Giờ hoạt động', icon: 'timer', desc: 'Giờ mở cửa và khung giờ thấp điểm dùng để tính ưu đãi gói.' },
   { id: 'slots', label: 'Khung giờ chơi', icon: 'calendar', desc: 'Các khung giờ để xem nhanh trạng thái sân (vd. Chiều, Tối, Khuya).' },
-  { id: 'modes', label: 'Chế độ đặt sân', icon: 'card', desc: 'Giá dùng chung cho vé lượt và pickup. Bật/tắt theo từng sân ở màn Lịch đặt sân.' },
+  { id: 'modes', label: 'Chế độ đặt sân', icon: 'card', desc: 'Giá và sức chứa cho pickup / xé vé. Bật/tắt theo từng sân ở màn Lịch đặt sân.' },
   { id: 'notify', label: 'Thông báo', icon: 'bell', desc: 'Chọn những cảnh báo gửi tới quản trị.' },
 ];
 
@@ -259,34 +259,22 @@ export default function Settings() {
               </div>
               <div className="mode-block">
                 <div className="sw-txt" style={{ marginBottom: 4 }}>
-                  <b>Vé lượt (xé vé)</b>
-                  <span>Bán vé vào chơi theo lượt, tính theo số người.</span>
+                  <b>Pickup / Xé vé</b>
+                  <span>Mở sân chung cho khách lẻ, mỗi người vào xé một vé cho đến đủ sức chứa.</span>
                 </div>
                 <div className="tc-grid mode-opts">
+                  <label className="field">
+                    Sức chứa mặc định / ca (người)
+                    <input className="inp" inputMode="numeric" value={form.booking.pickupCap} onChange={(e) => bk({ pickupCap: Math.max(2, Math.min(50, digits(e.target.value))) })} aria-label="Sức chứa mỗi ca" />
+                  </label>
                   <label className="field">
                     Giá vé / người (₫)
-                    <input className="inp" inputMode="numeric" value={form.booking.ticketPrice.toLocaleString('vi-VN')} onChange={(e) => bk({ ticketPrice: digits(e.target.value) })} aria-label="Giá vé mỗi người" />
-                  </label>
-                </div>
-              </div>
-              <div className="mode-block">
-                <div className="sw-txt" style={{ marginBottom: 4 }}>
-                  <b>Pickup (ghép trận)</b>
-                  <span>Mở trận chung sân, người chơi lẻ đăng ký cho đủ sức chứa.</span>
-                </div>
-                <div className="tc-grid mode-opts">
-                  <label className="field">
-                    Sức chứa mặc định / trận (người)
-                    <input className="inp" inputMode="numeric" value={form.booking.pickupCap} onChange={(e) => bk({ pickupCap: Math.max(2, Math.min(50, digits(e.target.value))) })} aria-label="Sức chứa mỗi trận" />
-                  </label>
-                  <label className="field">
-                    Giá / người (₫)
-                    <input className="inp" inputMode="numeric" value={form.booking.pickupPrice.toLocaleString('vi-VN')} onChange={(e) => bk({ pickupPrice: digits(e.target.value) })} aria-label="Giá mỗi người" />
+                    <input className="inp" inputMode="numeric" value={form.booking.pickupPrice.toLocaleString('vi-VN')} onChange={(e) => bk({ pickupPrice: digits(e.target.value) })} aria-label="Giá vé mỗi người" />
                   </label>
                 </div>
               </div>
               <p className="muted" style={{ fontSize: 12 }}>
-                Chọn sân nào cho phép vé lượt / pickup ngay tại màn <b>Lịch đặt sân → Tùy chỉnh sân</b>.
+                Chọn sân nào cho phép pickup / xé vé ngay tại màn <b>Lịch đặt sân → Tùy chỉnh sân</b>.
               </p>
             </Body>
           )}
