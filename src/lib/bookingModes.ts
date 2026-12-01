@@ -1,27 +1,31 @@
-// Giá cho các chế độ đặt sân thay thế (vé lượt, pickup). Lưu cùng khóa 'arena-settings'.
-// Việc BẬT/TẮT vé lượt & pickup là theo từng sân (Court.ticket / Court.pickup),
-// cấu hình ngay tại màn Lịch đặt sân → Tùy chỉnh sân. Ở đây chỉ giữ giá & sức chứa dùng chung.
-// - Vé lượt (xé vé): bán vé vào chơi theo lượt, tính theo số người.
-// - Pickup (ghép trận): mở trận chung sân, người chơi lẻ đăng ký vào cho đủ sức chứa.
+// Chế độ đặt sân của cơ sở: bật/tắt "Đặt nguyên sân" và "Pickup / Xé vé". Lưu cùng khóa 'arena-settings'.
+// Giá vé & sức chứa pickup / xé vé KHÔNG cấu hình ở đây – lễ tân đặt riêng cho từng ca ngay tại Lịch đặt sân.
 
 export interface BookingModes {
-  ticketPrice: number; // giá vé / người
-  pickupCap: number; // sức chứa mặc định / trận (người)
-  pickupPrice: number; // giá / người
+  /** Đặt cả sân theo giờ với giá sân */
+  court: boolean;
+  /** Pickup / xé vé: mở sân chung cho khách lẻ, mỗi người vào xé một vé */
+  pickup: boolean;
 }
 
-export const DEFAULT_MODES: BookingModes = {
-  ticketPrice: 50000,
-  pickupCap: 8,
-  pickupPrice: 60000,
-};
+export const DEFAULT_MODES: BookingModes = { court: true, pickup: true };
+
+/** Giá trị gợi sẵn khi mở một ca pickup / xé vé mới (sửa được ngay tại Lịch đặt sân) */
+export const PICKUP_DEFAULT_PRICE = 60000;
+export const PICKUP_DEFAULT_CAP = 8;
 
 export function loadBookingModes(): BookingModes {
   try {
     const raw = localStorage.getItem('arena-settings');
     if (raw) {
       const v = JSON.parse(raw) as { booking?: Partial<BookingModes> };
-      if (v.booking && typeof v.booking === 'object') return { ...DEFAULT_MODES, ...v.booking };
+      const b = v.booking;
+      if (b && typeof b === 'object') {
+        // Dữ liệu cũ (chỉ có giá) chưa có công tắc → coi như bật cả hai; luôn giữ ít nhất một chế độ
+        const court = typeof b.court === 'boolean' ? b.court : true;
+        const pickup = typeof b.pickup === 'boolean' ? b.pickup : true;
+        return court || pickup ? { court, pickup } : DEFAULT_MODES;
+      }
     }
   } catch {
     /* dữ liệu hỏng – dùng mặc định */

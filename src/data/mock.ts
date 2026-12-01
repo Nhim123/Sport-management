@@ -13,9 +13,7 @@ export interface Court {
   price: number; // ₫ / giờ
   /** Ẩn khỏi lịch đặt sân, trạng thái sân và app hội viên (vẫn giữ trong danh sách tùy chỉnh) */
   hidden?: boolean;
-  /** Cho phép bán vé lượt (xé vé) trên sân này */
-  ticket?: boolean;
-  /** Cho phép pickup (ghép trận) trên sân này */
+  /** Cho phép pickup / xé vé (mở sân chung, bán vé theo người) trên sân này */
   pickup?: boolean;
 }
 
@@ -29,13 +27,13 @@ export interface Booking {
   sub?: string;
   /** Khách đã có mặt tại sân (lễ tân bấm check-in) */
   checkedIn?: boolean;
-  /** Chế độ đặt: 'court' nguyên sân (mặc định), 'ticket' vé lượt, 'pickup' ghép trận */
-  mode?: 'court' | 'ticket' | 'pickup';
-  /** Vé lượt: số vé đã bán (số người) */
-  tickets?: number;
-  /** Pickup: số người đã đăng ký và sức chứa trận */
+  /** Chế độ đặt: 'court' nguyên sân (mặc định), 'pickup' pickup / xé vé */
+  mode?: 'court' | 'pickup';
+  /** Pickup / xé vé: số vé đã xé (số người) và sức chứa ca */
   players?: number;
   capacity?: number;
+  /** Pickup / xé vé: giá vé mỗi người của riêng ca này (trống = giá chung trong Cài đặt) */
+  unitPrice?: number;
   /** Khách đã báo trả tiền qua app, đang chờ CHỦ SÂN xác nhận đã nhận được tiền (app không giữ tiền) */
   awaitingConfirm?: boolean;
   /** Số tiền khách báo đã trả (₫) — hiển thị ở thông báo xác nhận */
@@ -55,8 +53,8 @@ export const SPORTS: { id: Sport; label: string; short: string }[] = [
 
 export const COURTS: Court[] = [
   { id: 'cl1', name: 'Cầu lông 1', kind: 'Thảm PVC', mobileKind: 'Thảm PVC · trong nhà', sport: 'cl', price: 150000 },
-  { id: 'cl2', name: 'Cầu lông 2', kind: 'Thảm PVC', mobileKind: 'Thảm PVC · trong nhà', sport: 'cl', price: 150000 },
-  { id: 'pba', name: 'Pickleball A', kind: 'Ngoài trời', mobileKind: 'Ngoài trời · có mái', sport: 'pb', price: 180000 },
+  { id: 'cl2', name: 'Cầu lông 2', kind: 'Thảm PVC', mobileKind: 'Thảm PVC · trong nhà', sport: 'cl', price: 150000, pickup: true },
+  { id: 'pba', name: 'Pickleball A', kind: 'Ngoài trời', mobileKind: 'Ngoài trời · có mái', sport: 'pb', price: 180000, pickup: true },
   { id: 'pbb', name: 'Pickleball B', kind: 'Ngoài trời', mobileKind: 'Ngoài trời', sport: 'pb', price: 180000 },
   { id: 'tn', name: 'Tennis', kind: 'Sân cứng', mobileKind: 'Sân cứng · đèn LED', sport: 'tn', price: 250000 },
   { id: 'bd', name: 'Bóng đá mini', kind: 'Cỏ nhân tạo 5v5', mobileKind: 'Cỏ nhân tạo', sport: 'bd', price: 450000 },
@@ -86,8 +84,10 @@ export const INITIAL_BOOKINGS: Booking[] = [
   B('cl1', 17, 'booked', 'Anh Tuấn'),
   B('cl1', 18, 'booked', 'CLB Phượng Hoàng', undefined, 2),
   B('cl1', 21, 'pending', 'Chị Lan', 'Chưa cọc'),
+  { ...B('cl2', 16, 'booked', 'Pickup 6/12', '60.000₫/vé', 2), mode: 'pickup', players: 6, capacity: 12 },
   B('cl2', 18, 'booked', 'Minh Khôi'),
   B('cl2', 21, 'booked', 'Hoàng Nam'),
+  { ...B('pba', 15, 'booked', 'Pickup 5/8', '60.000₫/vé', 2), mode: 'pickup', players: 5, capacity: 8 },
   B('pba', 17, 'booked', 'Nhóm Sáu', undefined, 2),
   B('pba', 20, 'booked', 'Thành Đạt'),
   B('pbb', 18, 'pending', 'Anh Vũ', 'Chưa cọc'),

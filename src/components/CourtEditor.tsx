@@ -218,7 +218,6 @@ function CourtForm({
   const [kind, setKind] = useState(initial.kind);
   const [price, setPrice] = useState(initial.price ? String(initial.price) : '');
   const [hidden, setHidden] = useState(!!initial.hidden);
-  const [ticket, setTicket] = useState(!!initial.ticket);
   const [pickup, setPickup] = useState(!!initial.pickup);
   const [touched, setTouched] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
@@ -239,7 +238,6 @@ function CourtForm({
       mobileKind: k === initial.kind ? initial.mobileKind || k : k,
       price: priceNum,
       hidden: hidden || undefined,
-      ticket: ticket || undefined,
       pickup: pickup || undefined,
     });
   };
@@ -299,12 +297,9 @@ function CourtForm({
       <fieldset className="ce-modes">
         <legend className="field" style={{ marginBottom: 2 }}>Chế độ đặt cho sân này</legend>
         <label className="check">
-          <input type="checkbox" checked={ticket} onChange={(e) => setTicket(e.target.checked)} /> Cho phép bán vé lượt (xé vé)
+          <input type="checkbox" checked={pickup} onChange={(e) => setPickup(e.target.checked)} /> Cho phép pickup / xé vé
         </label>
-        <label className="check">
-          <input type="checkbox" checked={pickup} onChange={(e) => setPickup(e.target.checked)} /> Cho phép pickup (ghép trận)
-        </label>
-        <span className="field-hint">Giá vé &amp; pickup đặt chung ở Cài đặt → Chế độ đặt sân.</span>
+        <span className="field-hint">Giá vé &amp; sức chứa đặt ở Cài đặt → Chế độ đặt sân.</span>
       </fieldset>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

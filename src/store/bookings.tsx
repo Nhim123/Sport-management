@@ -33,7 +33,13 @@ function load(): Booking[] {
     if (raw) {
       const v: unknown = JSON.parse(raw);
       // Bỏ ô bảo trì cũ (chức năng bảo trì đã gỡ) còn lưu trên trình duyệt
-      if (Array.isArray(v) && v.every(isBooking)) return (v as Booking[]).filter((b) => (b.state as string) !== 'blocked');
+      if (Array.isArray(v) && v.every(isBooking))
+        return (v as (Booking & { tickets?: number })[])
+          .filter((b) => (b.state as string) !== 'blocked')
+          // Vé lượt cũ nay gộp vào pickup / xé vé
+          .map(({ tickets, ...b }) =>
+            (b.mode as string) === 'ticket' ? { ...b, mode: 'pickup' as const, players: tickets ?? 0, label: `Pickup ${tickets ?? 0}/${b.capacity ?? 0}` } : b,
+          );
     }
   } catch {
     /* dữ liệu hỏng – dùng dữ liệu mẫu */

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '../../components/Icon';
 import { DEFAULT_SLOTS, toHour, type PlaySlot } from '../../lib/playSlots';
-import { DEFAULT_MODES, type BookingModes } from '../../lib/bookingModes';
+import { DEFAULT_MODES, loadBookingModes, type BookingModes } from '../../lib/bookingModes';
 
 const KEY = 'arena-settings';
 
@@ -54,7 +54,7 @@ const SECTIONS: { id: SectionId; label: string; icon: IconName; desc: string }[]
   { id: 'account', label: 'Tài khoản quản trị', icon: 'lock', desc: 'Mỗi cơ sở chỉ có một tài khoản quản trị. Nhân viên không có tài khoản đăng nhập riêng.' },
   { id: 'hours', label: 'Giờ hoạt động', icon: 'timer', desc: 'Giờ mở cửa và khung giờ thấp điểm dùng để tính ưu đãi gói.' },
   { id: 'slots', label: 'Khung giờ chơi', icon: 'calendar', desc: 'Các khung giờ để xem nhanh trạng thái sân (vd. Chiều, Tối, Khuya).' },
-  { id: 'modes', label: 'Chế độ đặt sân', icon: 'card', desc: 'Giá dùng chung cho vé lượt và pickup. Bật/tắt theo từng sân ở màn Lịch đặt sân.' },
+  { id: 'modes', label: 'Chế độ đặt sân', icon: 'card', desc: 'Chọn cơ sở nhận đặt nguyên sân, pickup / xé vé hay cả hai. Giá vé xé vé đặt riêng từng ca ở màn Lịch đặt sân.' },
   { id: 'notify', label: 'Thông báo', icon: 'bell', desc: 'Chọn những cảnh báo gửi tới quản trị.' },
 ];
 
@@ -63,7 +63,7 @@ function load(): Settings {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const v = JSON.parse(raw) as Partial<Settings>;
-      if (v && typeof v === 'object') return { ...DEFAULTS, ...v };
+      if (v && typeof v === 'object') return { ...DEFAULTS, ...v, booking: loadBookingModes() };
     }
   } catch {
     /* dữ liệu hỏng – dùng mặc định */
@@ -82,7 +82,6 @@ export default function Settings() {
   const updateSlot = (i: number, patch: Partial<PlaySlot>) => setForm((f) => ({ ...f, slots: f.slots.map((s, idx) => (idx === i ? { ...s, ...patch } : s)) }));
   const addSlot = () => setForm((f) => ({ ...f, slots: [...f.slots, { id: 'slot-' + Date.now(), name: 'Khung mới', from: '06:00', to: '09:00' }] }));
   const removeSlot = (i: number) => setForm((f) => ({ ...f, slots: f.slots.filter((_, idx) => idx !== i) }));
-  const digits = (s: string) => Number(s.replace(/\D/g, '').slice(0, 9)) || 0;
   const bk = (patch: Partial<BookingModes>) => setForm((f) => ({ ...f, booking: { ...f.booking, ...patch } }));
   // Không cho khung giờ trùng nhau (và giờ kết thúc phải sau giờ bắt đầu)
   const slotIssues = useMemo(() => {
@@ -253,40 +252,24 @@ export default function Settings() {
 
           {active === 'modes' && (
             <Body>
-              <div className="mode-fixed">
-                <b>Đặt nguyên sân</b>
-                <span className="muted">Luôn bật – đặt cả sân theo giờ với giá sân.</span>
-              </div>
-              <div className="mode-block">
-                <div className="sw-txt" style={{ marginBottom: 4 }}>
-                  <b>Vé lượt (xé vé)</b>
-                  <span>Bán vé vào chơi theo lượt, tính theo số người.</span>
-                </div>
-                <div className="tc-grid mode-opts">
-                  <label className="field">
-                    Giá vé / người (₫)
-                    <input className="inp" inputMode="numeric" value={form.booking.ticketPrice.toLocaleString('vi-VN')} onChange={(e) => bk({ ticketPrice: digits(e.target.value) })} aria-label="Giá vé mỗi người" />
-                  </label>
-                </div>
-              </div>
-              <div className="mode-block">
-                <div className="sw-txt" style={{ marginBottom: 4 }}>
-                  <b>Pickup (ghép trận)</b>
-                  <span>Mở trận chung sân, người chơi lẻ đăng ký cho đủ sức chứa.</span>
-                </div>
-                <div className="tc-grid mode-opts">
-                  <label className="field">
-                    Sức chứa mặc định / trận (người)
-                    <input className="inp" inputMode="numeric" value={form.booking.pickupCap} onChange={(e) => bk({ pickupCap: Math.max(2, Math.min(50, digits(e.target.value))) })} aria-label="Sức chứa mỗi trận" />
-                  </label>
-                  <label className="field">
-                    Giá / người (₫)
-                    <input className="inp" inputMode="numeric" value={form.booking.pickupPrice.toLocaleString('vi-VN')} onChange={(e) => bk({ pickupPrice: digits(e.target.value) })} aria-label="Giá mỗi người" />
-                  </label>
-                </div>
+              <div className="sw-list">
+                <Switch
+                  label="Đặt nguyên sân"
+                  hint="Đặt cả sân theo giờ với giá sân."
+                  on={form.booking.court}
+                  disabled={form.booking.court && !form.booking.pickup}
+                  onChange={(v) => bk({ court: v })}
+                />
+                <Switch
+                  label="Pickup / Xé vé"
+                  hint="Mở sân chung cho khách lẻ, mỗi người vào xé một vé. Giá vé đặt riêng từng ca ở Lịch đặt sân."
+                  on={form.booking.pickup}
+                  disabled={form.booking.pickup && !form.booking.court}
+                  onChange={(v) => bk({ pickup: v })}
+                />
               </div>
               <p className="muted" style={{ fontSize: 12 }}>
-                Chọn sân nào cho phép vé lượt / pickup ngay tại màn <b>Lịch đặt sân → Tùy chỉnh sân</b>.
+                Phải bật ít nhất một chế độ. Chọn sân nào nhận pickup / xé vé tại màn <b>Lịch đặt sân → Tùy chỉnh sân</b>.
               </p>
             </Body>
           )}
@@ -320,15 +303,15 @@ function Field({ label, value, onChange, type }: { label: string; value: string;
   );
 }
 
-function Switch({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (v: boolean) => void }) {
+function Switch({ label, hint, on, disabled, onChange }: { label: string; hint: string; on: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="sw-row">
+    <label className="sw-row" style={disabled ? { opacity: 0.7 } : undefined} title={disabled ? 'Phải bật ít nhất một chế độ đặt sân' : undefined}>
       <span className="sw-txt">
         <b>{label}</b>
         <span>{hint}</span>
       </span>
       <span className="sw">
-        <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
+        <input type="checkbox" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
         <span className="track" aria-hidden="true" />
       </span>
     </label>

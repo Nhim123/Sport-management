@@ -22,6 +22,9 @@ interface Props {
   dense?: boolean;
   selected?: { courtId: string; hour: number; span: number } | null;
   onPick?: (courtId: string, hour: number) => void;
+  /** Bấm vào ca pickup / xé vé để xé thêm vé */
+  onSessionClick?: (b: Booking) => void;
+  activeBookingId?: string | null;
   /** Chế độ tùy chỉnh: bấm vào tên sân để sửa */
   onCourtClick?: (courtId: string) => void;
   activeCourtId?: string | null;
@@ -39,6 +42,8 @@ export function BookingGrid({
   dense,
   selected,
   onPick,
+  onSessionClick,
+  activeBookingId,
   onCourtClick,
   activeCourtId,
 }: Props) {
@@ -79,16 +84,25 @@ export function BookingGrid({
                 .filter((x) => x.courtId === c.id && x !== b && x.start > h)
                 .reduce((m, x) => Math.min(m, x.start), Infinity);
               const span = Math.min(b.start + b.span, to, nextStart) - h;
-              cells.push(
-                <div
-                  key={h}
-                  className={'slot s-' + b.state}
-                  style={{ gridColumn: `span ${span}` }}
-                  title={`${c.name} ${hh(h)} – ${STATE_LABEL[b.state]}: ${b.label}`}
-                >
+              const session = b.mode === 'pickup';
+              const cls = 'slot ' + (session ? 's-pickup' : 's-' + b.state) + (b.id === activeBookingId ? ' s-on' : '');
+              const title = `${c.name} ${hh(h)} – ${session ? 'Pickup / Xé vé' : STATE_LABEL[b.state]}: ${b.label}`;
+              const body = (
+                <>
                   <b>{b.label}</b>
                   {b.sub && <span>{b.sub}</span>}
-                </div>,
+                </>
+              );
+              cells.push(
+                session && onSessionClick ? (
+                  <button key={h} type="button" className={cls} style={{ gridColumn: `span ${span}` }} title={title} aria-pressed={b.id === activeBookingId} onClick={() => onSessionClick(b)}>
+                    {body}
+                  </button>
+                ) : (
+                  <div key={h} className={cls} style={{ gridColumn: `span ${span}` }} title={title}>
+                    {body}
+                  </div>
+                ),
               );
               h += span;
               continue;
@@ -162,6 +176,7 @@ export function BookingLegend({ withSelected }: { withSelected?: boolean }) {
       <span className="badge b-success">Đã đặt</span>
       <span className="badge b-class">Lớp học / PT</span>
       <span className="badge b-warning">Chờ cọc</span>
+      <span className="badge b-info">Pickup / Xé vé</span>
       {withSelected && <span className="badge b-volt">Đang chọn</span>}
     </div>
   );
