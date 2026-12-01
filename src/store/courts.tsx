@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { COURTS, SPORTS, type Booking, type Court } from '../data/mock';
+import { COURTS, SPORTS, type Court } from '../data/mock';
 
 /**
- * Danh sách sân có thể tùy chỉnh (thêm / sửa / xoá / sắp xếp / ẩn / tạm ngừng).
+ * Danh sách sân có thể tùy chỉnh (thêm / sửa / xoá / sắp xếp / ẩn).
  * Chưa có backend nên lưu trên trình duyệt; mặc định là 6 sân trong mock.ts.
  */
 const KEY = 'arena-courts';
@@ -108,15 +108,6 @@ export function useCourts(): CourtsStore {
   if (!v) throw new Error('useCourts must be used inside <CourtsProvider>');
   return v;
 }
-
-/** Lượt khóa ảo phủ cả ngày cho sân đang tạm ngừng – để lịch & trạng thái sân hiển thị như ô bảo trì */
-export function lockBookings(courts: Court[]): Booking[] {
-  return courts
-    .filter((c) => c.locked)
-    .map((c) => ({ id: 'lock-' + c.id, courtId: c.id, start: 0, span: 24, state: 'blocked', label: 'Tạm ngừng', sub: 'Bảo trì dài ngày' }));
-}
-
-export const isLockId = (bookingId: string) => bookingId.startsWith('lock-');
 
 /** Các môn đang có sân trong danh sách (giữ thứ tự của SPORTS) */
 export function sportsIn(courts: Court[]) {

@@ -4,7 +4,6 @@ import Svg, { Circle, G, Line, Rect } from 'react-native-svg';
 import type { CourtLiveKind } from '../types/admin';
 import type { Sport } from '../types/domain';
 import { useColors } from '../theme/tokens';
-import { Icon } from './Icon';
 
 // Màu mặt sân minh hoạ (giữ cố định, không theo token giao diện)
 const SURFACE: Record<Sport, { out: string; court: string }> = {
@@ -94,7 +93,6 @@ export function CourtArt({ sport, kind, height }: { sport: Sport; kind: CourtLiv
   const playing = kind === 'inUse' || kind === 'class';
   const overlay =
     kind === 'pending' ? { fill: c.warning, opacity: 0.38 } :
-    kind === 'blocked' ? { fill: '#000000', opacity: 0.5 } :
     kind === 'class' ? { fill: c.clay, opacity: 0.25 } :
     kind === 'free' || kind === 'soon' ? { fill: '#ffffff', opacity: 0.12 } :
     null;
@@ -110,18 +108,9 @@ export function CourtArt({ sport, kind, height }: { sport: Sport; kind: CourtLiv
             <Circle key={i} cx={x} cy={y} r={sport === 'bd' ? 3.6 : 4.6} fill={x < 90 ? c.volt : '#ffffff'} stroke="#0d100e" strokeWidth={1} />
           ))}
         {overlay && <Rect x={0} y={0} width={180} height={100} fill={overlay.fill} opacity={overlay.opacity} />}
-        {kind === 'blocked' &&
-          Array.from({ length: 14 }, (_, i) => <Line key={i} x1={i * 16 - 40} y1={100} x2={i * 16 + 60} y2={0} stroke="#ffffff" strokeWidth={3} opacity={0.12} />)}
         {kind === 'pending' &&
           Array.from({ length: 14 }, (_, i) => <Line key={i} x1={i * 16 - 40} y1={100} x2={i * 16 + 60} y2={0} stroke={c.warning} strokeWidth={4} opacity={0.35} />)}
       </Svg>
-      {kind === 'blocked' && (
-        <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="lock" size={20} color="#ffffff" />
-          </View>
-        </View>
-      )}
     </View>
   );
 }

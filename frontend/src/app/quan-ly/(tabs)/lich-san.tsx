@@ -14,8 +14,8 @@ import { radius, useColors } from '../../../theme/tokens';
 import type { AdminBooking } from '../../../types/admin';
 
 const ROW = 60;
-const STATE_TONE = { booked: 'success', class: 'class', pending: 'warning', blocked: 'neutral' } as const;
-const STATE_LABEL = { booked: 'Đã đặt', class: 'Lớp học', pending: 'Chờ cọc', blocked: 'Bảo trì' } as const;
+const STATE_TONE = { booked: 'success', class: 'class', pending: 'warning' } as const;
+const STATE_LABEL = { booked: 'Đã đặt', class: 'Lớp học', pending: 'Chờ cọc' } as const;
 
 export default function AdminSchedule() {
   const c = useColors();
@@ -99,7 +99,7 @@ export default function AdminSchedule() {
                 {now && <T size={10} w={700} color={c.brand}>BÂY GIỜ</T>}
               </View>
               {b ? (
-                <View style={[st.block, { height: span * ROW + (span - 1) * 6, backgroundColor: b.state === 'booked' ? c.brandTint : b.state === 'class' ? c.clayTint : b.state === 'pending' ? c.warningTint : c.slotBlocked }, now && { borderWidth: 2, borderColor: c.ink }]}>
+                <View style={[st.block, { height: span * ROW + (span - 1) * 6, backgroundColor: b.state === 'booked' ? c.brandTint : b.state === 'class' ? c.clayTint : c.warningTint }, now && { borderWidth: 2, borderColor: c.ink }]}>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T w={600} numberOfLines={1}>{b.label}</T>
                     <T size={12} color={c.inkMuted} numberOfLines={1}>{hh(b.start)}–{hh(b.start + b.span)}{b.sub ? ` · ${b.sub}` : ''}</T>

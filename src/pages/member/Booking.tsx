@@ -29,7 +29,7 @@ export default function MemberBooking() {
   const [hour, setHour] = useState<number | null>(null);
 
   // Chỉ sân đang hiện và không tạm ngừng mới nhận đặt qua app
-  const bookable = visible.filter((c) => !c.locked);
+  const bookable = visible;
   const sports = sportsIn(bookable);
   const activeSport = sports.some((s) => s.id === sport) ? sport : sports[0]?.id;
   const courts = bookable.filter((c) => c.sport === activeSport);

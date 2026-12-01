@@ -32,7 +32,8 @@ function load(): Booking[] {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const v: unknown = JSON.parse(raw);
-      if (Array.isArray(v) && v.every(isBooking)) return v as Booking[];
+      // Bỏ ô bảo trì cũ (chức năng bảo trì đã gỡ) còn lưu trên trình duyệt
+      if (Array.isArray(v) && v.every(isBooking)) return (v as Booking[]).filter((b) => (b.state as string) !== 'blocked');
     }
   } catch {
     /* dữ liệu hỏng – dùng dữ liệu mẫu */

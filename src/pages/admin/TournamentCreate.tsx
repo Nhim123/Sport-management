@@ -69,7 +69,7 @@ export default function TournamentCreate() {
   const { visible } = useCourts();
   const { createTournament } = useTournaments();
   const courtsOf = (s: Sport) => visible.filter((c) => c.sport === s);
-  const bookableIds = (s: Sport) => courtsOf(s).filter((c) => !c.locked).map((c) => c.id);
+  const bookableIds = (s: Sport) => courtsOf(s).map((c) => c.id);
 
   const [d, setD] = useState<TournamentDraft>(() => ({
     name: '',
@@ -380,17 +380,16 @@ export default function TournamentCreate() {
                   </p>
                 )}
                 {sportCourts.map((c) => (
-                  <label key={c.id} className={'court-opt-card' + (c.locked ? ' locked' : '')}>
+                  <label key={c.id} className="court-opt-card">
                     <input
                       type="checkbox"
                       checked={d.courtIds.includes(c.id)}
-                      disabled={c.locked}
                       onChange={(e) => set({ courtIds: e.target.checked ? [...d.courtIds, c.id] : d.courtIds.filter((x) => x !== c.id) })}
                     />
                     <SportBadge sport={c.sport} size={32} />
                     <span className="court-meta">
                       <span className="court-name">{c.name}</span>
-                      <span className="court-sub">{c.locked ? 'Đang tạm ngừng' : `${c.kind} · ${vnd(c.price)}/giờ`}</span>
+                      <span className="court-sub">{c.kind} · {vnd(c.price)}/giờ</span>
                     </span>
                   </label>
                 ))}

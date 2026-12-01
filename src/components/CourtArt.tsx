@@ -1,6 +1,5 @@
 import type { Sport } from '../data/mock';
 import type { CourtStatusKind } from '../lib/courtStatus';
-import { Icon } from './Icon';
 import { SportBadge } from './SportIcon';
 
 // Màu mặt sân minh hoạ – cố định, không đổi theo giao diện
@@ -102,7 +101,6 @@ export function CourtArt({ sport, kind, label }: { sport: Sport; kind: CourtStat
   const playing = kind === 'inUse' || kind === 'class';
   const overlay =
     kind === 'pending' ? { fill: 'var(--warning)', opacity: 0.38 } :
-    kind === 'blocked' ? { fill: '#000', opacity: 0.5 } :
     kind === 'class' ? { fill: 'var(--clay)', opacity: 0.25 } :
     { fill: '#fff', opacity: kind === 'inUse' ? 0 : 0.12 };
 
@@ -117,7 +115,7 @@ export function CourtArt({ sport, kind, label }: { sport: Sport; kind: CourtStat
             <circle key={i} cx={x} cy={y} r={sport === 'bd' ? 3.6 : 4.4} fill={x < 90 ? 'var(--volt)' : '#fff'} stroke="#0d100e" strokeWidth={1} />
           ))}
         <rect width={180} height={100} fill={overlay.fill} opacity={overlay.opacity} />
-        {(kind === 'blocked' || kind === 'pending') &&
+        {kind === 'pending' &&
           Array.from({ length: 14 }, (_, i) => (
             <line
               key={i}
@@ -125,20 +123,15 @@ export function CourtArt({ sport, kind, label }: { sport: Sport; kind: CourtStat
               y1={100}
               x2={i * 16 + 60}
               y2={0}
-              stroke={kind === 'blocked' ? '#fff' : 'var(--warning)'}
-              strokeWidth={kind === 'blocked' ? 3 : 4}
-              opacity={kind === 'blocked' ? 0.12 : 0.35}
+              stroke="var(--warning)"
+              strokeWidth={4}
+              opacity={0.35}
             />
           ))}
       </svg>
       <span className="cs-art-logo">
         <SportBadge sport={sport} size={30} />
       </span>
-      {kind === 'blocked' && (
-        <span className="cs-art-lock">
-          <Icon name="lock" size={20} />
-        </span>
-      )}
     </div>
   );
 }

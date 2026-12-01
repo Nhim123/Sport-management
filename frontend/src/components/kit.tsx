@@ -278,9 +278,8 @@ export const LIVE: Record<import('../types/admin').CourtLiveKind, { label: strin
   inUse: { label: 'Đang sử dụng', tone: 'success' },
   class: { label: 'Lớp học / PT', tone: 'class' },
   pending: { label: 'Chờ cọc', tone: 'warning' },
-  blocked: { label: 'Bảo trì / Khóa', tone: 'neutral' },
   soon: { label: 'Sắp tới lượt', tone: 'info' },
-  free: { label: 'Trống', tone: 'volt' },
+  free: { label: 'Trống', tone: 'danger' },
 };
 
 const s = StyleSheet.create({

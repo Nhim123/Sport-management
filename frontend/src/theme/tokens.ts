@@ -25,7 +25,6 @@ const light = {
   dangerTint: '#fbe1de',
   info: '#2459a8',
   infoTint: '#e0eaf8',
-  slotBlocked: '#e3e1d9',
   passBg: '#151a16',
   passInk: '#eef0ea',
   passMuted: '#a3aaa3',
