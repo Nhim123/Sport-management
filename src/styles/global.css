@@ -167,6 +167,10 @@ button.s-pickup:hover { filter: brightness(0.96); }
 .sess-count .num { font-size: 40px; line-height: 44px; font-weight: 600; }
 .sess-btns { display: flex; gap: 8px; }
 .sess-btns .btn-icon { width: 44px; height: 44px; font-size: 22px; }
+/* Bộ chọn thời lượng theo bước 15 phút */
+.dur-step { display: flex; align-items: center; gap: 12px; }
+.dur-step .btn-icon { width: 40px; height: 40px; font-size: 20px; flex: 0 0 auto; }
+.dur-step .dur-val { flex: 1; text-align: center; font-size: 16px; font-weight: 600; }
 .court-cell { padding: 6px 4px; display: flex; flex-direction: column; justify-content: center; }
 
 /* ---------- Admin shell ---------- */

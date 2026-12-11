@@ -9,11 +9,16 @@ import { Num, T } from '../../../components/ui';
 import { MEMBER_DISCOUNT } from '../../../constants';
 import { useCreateDayBooking, useDayBookings, useMembers } from '../../../hooks/useAdmin';
 import { useCourts } from '../../../hooks/useCourts';
-import { hh, vnd } from '../../../lib/format';
+import { durLabel, hm, vnd } from '../../../lib/format';
 import { radius, useColors } from '../../../theme/tokens';
 import type { AdminBooking } from '../../../types/admin';
 
 const ROW = 60;
+const Q = 4; // ô con mỗi giờ (15 phút)
+const toQ = (t: number) => Math.round(t * Q);
+const blockH = (span: number) => span * ROW + Math.max(0, span - 1) * 6;
+const DUR_MIN = 0.25;
+const DUR_MAX = 4;
 const STATE_TONE = { booked: 'success', class: 'class', pending: 'warning' } as const;
 const STATE_LABEL = { booked: 'Đã đặt', class: 'Lớp học', pending: 'Chờ cọc' } as const;
 
@@ -40,19 +45,32 @@ export default function AdminSchedule() {
   const subtotal = court.price * dur;
   const discount = member ? Math.round(subtotal * MEMBER_DISCOUNT) : 0;
 
-  // Dựng các khối: lượt đặt hoặc ô trống 1 giờ
+  // Dựng các khối: lượt đặt (giờ lẻ) hoặc ô trống, ô trống ngắt theo từng giờ
   const blocks: { start: number; span: number; b?: AdminBooking }[] = [];
-  for (let h = OPEN_HOUR; h < CLOSE_HOUR; ) {
-    const b = mine.find((x) => x.start <= h && h < x.start + x.span);
-    if (b) {
-      const span = Math.min(b.start + b.span, CLOSE_HOUR) - h;
-      blocks.push({ start: h, span, b });
-      h += span;
-    } else {
-      blocks.push({ start: h, span: 1 });
-      h += 1;
+  {
+    const ranges = mine.map((b) => ({ b, s: toQ(b.start), e: toQ(b.start + b.span) })).sort((a, z) => a.s - z.s);
+    const end = CLOSE_HOUR * Q;
+    let q = OPEN_HOUR * Q;
+    while (q < end) {
+      const hit = ranges.find((r) => r.s <= q && q < r.e);
+      if (hit) {
+        const span = Math.min(hit.e, end) - q;
+        blocks.push({ start: q / Q, span: span / Q, b: hit.b });
+        q += span;
+      } else {
+        const hourB = (Math.floor(q / Q) + 1) * Q;
+        const nextB = ranges.reduce((m, r) => (r.s > q ? Math.min(m, r.s) : m), Infinity);
+        const span = Math.min(end, hourB, nextB) - q;
+        blocks.push({ start: q / Q, span: span / Q });
+        q += span;
+      }
     }
   }
+
+  // Điều chỉnh phút bắt đầu & thời lượng (bước 15 phút)
+  const startMin = hour !== null ? Math.round((hour - Math.floor(hour)) * 60) : 0;
+  const setStartMin = (m: number) => setHour((h) => (h === null ? h : Math.floor(h) + m / 60));
+  const stepDur = (d: number) => setDur((v) => Math.max(DUR_MIN, Math.min(DUR_MAX, Math.round((v + d) * 4) / 4)));
 
   const submit = (pending: boolean) => {
     if (hour === null || !fits) return;
@@ -61,7 +79,7 @@ export default function AdminSchedule() {
       { courtId: court.id, start: hour, span: dur, state: pending ? 'pending' : 'booked', label: name, sub: pending ? 'Chưa cọc' : undefined },
       {
         onSuccess: () => {
-          setNotice(`${pending ? 'Đã giữ chỗ' : 'Đã xác nhận'} ${court.name} ${hh(hour)}–${hh(hour + dur)} cho ${name}.`);
+          setNotice(`${pending ? 'Đã giữ chỗ' : 'Đã xác nhận'} ${court.name} ${hm(hour)}–${hm(hour + dur)} cho ${name}.`);
           setHour(null);
           setDur(1);
           setPhone('');
@@ -95,23 +113,23 @@ export default function AdminSchedule() {
           return (
             <View key={start} style={st.line}>
               <View style={{ width: 52 }}>
-                <Num size={16} w={600} color={now ? c.ink : c.inkMuted}>{hh(start)}</Num>
+                <Num size={16} w={600} color={now ? c.ink : c.inkMuted}>{hm(start)}</Num>
                 {now && <T size={10} w={700} color={c.brand}>BÂY GIỜ</T>}
               </View>
               {b ? (
-                <View style={[st.block, { height: span * ROW + (span - 1) * 6, backgroundColor: b.state === 'booked' ? c.brandTint : b.state === 'class' ? c.clayTint : c.warningTint }, now && { borderWidth: 2, borderColor: c.ink }]}>
+                <View style={[st.block, { height: blockH(span), backgroundColor: b.state === 'booked' ? c.brandTint : b.state === 'class' ? c.clayTint : c.warningTint }, now && { borderWidth: 2, borderColor: c.ink }]}>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T w={600} numberOfLines={1}>{b.label}</T>
-                    <T size={12} color={c.inkMuted} numberOfLines={1}>{hh(b.start)}–{hh(b.start + b.span)}{b.sub ? ` · ${b.sub}` : ''}</T>
+                    <T size={12} color={c.inkMuted} numberOfLines={1}>{hm(b.start)}–{hm(b.start + b.span)}{b.sub ? ` · ${b.sub}` : ''}</T>
                   </View>
                   <Badge label={b.checkedIn ? 'Đã check-in' : STATE_LABEL[b.state]} tone={b.checkedIn ? 'volt' : STATE_TONE[b.state]} />
                 </View>
               ) : (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${court.name} ${hh(start)} trống, đặt sân`}
+                  accessibilityLabel={`${court.name} ${hm(start)} trống, đặt sân`}
                   onPress={() => { setHour(start); setDur(1); setNotice(null); }}
-                  style={({ pressed }) => [st.block, st.free, { height: ROW, borderColor: c.line, backgroundColor: pressed ? c.brandTint : c.surfaceRaised }]}
+                  style={({ pressed }) => [st.block, st.free, { height: blockH(span), borderColor: c.line, backgroundColor: pressed ? c.brandTint : c.surfaceRaised }]}
                 >
                   <T size={13} color={c.inkMuted} style={{ flex: 1 }}>Trống</T>
                   <Icon name="plus" size={18} color={c.brand} />
@@ -126,8 +144,15 @@ export default function AdminSchedule() {
       <Sheet visible={hour !== null} onClose={() => setHour(null)} title={`Đặt ${court.name}`}>
         {hour !== null && (
           <>
-            <T color={c.inkMuted}>Chủ nhật 18/10 · <T w={700}>{hh(hour)} – {hh(hour + dur)}</T></T>
-            <Segmented options={[1, 2, 3].map((n) => ({ id: n, label: `${n} giờ` }))} value={dur} onChange={setDur} />
+            <T color={c.inkMuted}>Chủ nhật 18/10 · <T w={700}>{hm(hour)} – {hm(hour + dur)}</T> · {durLabel(dur)}</T>
+            <T size={13} w={600} color={c.inkMuted}>Giờ bắt đầu</T>
+            <Segmented options={[0, 15, 30, 45].map((m) => ({ id: m, label: `:${String(m).padStart(2, '0')}` }))} value={startMin} onChange={setStartMin} />
+            <T size={13} w={600} color={c.inkMuted}>Thời lượng</T>
+            <View style={st.durRow}>
+              <Btn label="−15'" kind="secondary" disabled={dur <= DUR_MIN} onPress={() => stepDur(-0.25)} style={{ flex: 1 }} />
+              <T w={700} style={{ minWidth: 110, textAlign: 'center' }}>{durLabel(dur)}</T>
+              <Btn label="+15'" kind="secondary" disabled={dur >= DUR_MAX} onPress={() => stepDur(0.25)} style={{ flex: 1 }} />
+            </View>
             {!fits && <Banner tone="warning" text="Khung giờ này trùng lịch hoặc quá giờ đóng cửa – giảm thời lượng." />}
             <Field label="Số điện thoại khách" value={phone} onChangeText={setPhone} placeholder="09xx xxx xxx" keyboardType="phone-pad" />
             <View style={[st.who, { backgroundColor: member ? c.brandTint : c.surfaceSunken }]}>
@@ -136,7 +161,7 @@ export default function AdminSchedule() {
               </T>
             </View>
             <View style={{ gap: 6 }}>
-              <View style={st.between}><T color={c.inkMuted}>{vnd(court.price)} × {dur} giờ</T><Num size={17} w={600}>{vnd(subtotal)}</Num></View>
+              <View style={st.between}><T color={c.inkMuted}>{vnd(court.price)} × {durLabel(dur)}</T><Num size={17} w={600}>{vnd(subtotal)}</Num></View>
               {discount > 0 && <View style={st.between}><T color={c.inkMuted}>Ưu đãi hội viên</T><Num size={17} w={600} color={c.brand}>{vnd(-discount)}</Num></View>}
               <View style={st.between}><T w={700}>Tổng cộng</T><Num size={28}>{vnd(subtotal - discount)}</Num></View>
             </View>
@@ -167,6 +192,7 @@ const st = StyleSheet.create({
   line: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   block: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: radius.md },
   free: { borderWidth: 1, borderStyle: 'dashed' },
+  durRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   who: { padding: 12, borderRadius: radius.md },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
 });

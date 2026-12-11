@@ -5,7 +5,7 @@ import { CourtEditor } from '../../components/CourtEditor';
 import { Icon } from '../../components/Icon';
 import { SportBadge } from '../../components/SportIcon';
 import { MEMBER_DISCOUNT, NOW_HOUR, TODAY_LABEL, findMemberByPhone, type Sport } from '../../data/mock';
-import { hh, vnd } from '../../lib/format';
+import { durLabel, hm, vnd } from '../../lib/format';
 import { useScheduleView } from '../../lib/scheduleView';
 import { PICKUP_DEFAULT_CAP, PICKUP_DEFAULT_PRICE, loadBookingModes } from '../../lib/bookingModes';
 import { useBookings } from '../../store/bookings';
@@ -29,13 +29,14 @@ export default function Bookings() {
   const linked = visible.find((c) => c.id === params.get('san'));
   const linkedHour = Number(params.get('gio'));
   const [filter, setFilter] = useState<Filter>(linked ? linked.sport : 'all');
-  const [sel, setSel] = useState<{ courtId: string; hour: number } | null>(
+  const [sel, setSel] = useState<{ courtId: string; start: number } | null>(
     !linked
-      ? { courtId: 'cl2', hour: 19 }
+      ? { courtId: 'cl2', start: 19 }
       : params.has('gio') && linkedHour >= view.from && linkedHour < view.to
-        ? { courtId: linked.id, hour: linkedHour }
+        ? { courtId: linked.id, start: linkedHour }
         : null,
   );
+  // Thời lượng tính theo giờ lẻ, bước 15 phút (0.25)
   const [dur, setDur] = useState(1);
   const [phone, setPhone] = useState('0912 345 678');
   const [weekly, setWeekly] = useState(true);
@@ -68,16 +69,26 @@ export default function Bookings() {
   const bmode: Mode = enabled.includes(mode) ? mode : enabled[0];
   const needsEnable = !!court && bmode === 'pickup' && !court.pickup;
 
-  const fits = !!sel && !!court && sel.hour >= view.from && sel.hour + dur <= view.to && isFree(sel.courtId, sel.hour, dur);
+  const fits = !!sel && !!court && sel.start >= view.from && sel.start + dur <= view.to && isFree(sel.courtId, sel.start, dur);
   const subtotal = court ? court.price * dur : 0;
   const discount = member ? Math.round(subtotal * MEMBER_DISCOUNT) : 0;
   const total = subtotal - discount;
 
-  const pick = (courtId: string, hour: number) => {
-    setSel({ courtId, hour });
+  const pick = (courtId: string, start: number) => {
+    setSel({ courtId, start });
     setSessionId(null);
     setNotice(null);
   };
+
+  /** Đổi phút bắt đầu (0 / 15 / 30 / 45) trong giờ đang chọn */
+  const setStartMin = (frac: number) => {
+    if (!sel) return;
+    setSel({ courtId: sel.courtId, start: Math.floor(sel.start) + frac });
+  };
+  const startMin = sel ? Math.round((sel.start - Math.floor(sel.start)) * 60) : 0;
+  const DUR_MIN = 0.25;
+  const DUR_MAX = 4;
+  const stepDur = (d: number) => setDur((v) => Math.max(DUR_MIN, Math.min(DUR_MAX, Math.round((v + d) * 4) / 4)));
 
   const openSession = (b: Booking) => {
     setSessionId(b.id);
@@ -100,7 +111,7 @@ export default function Bookings() {
     removeBooking(b.id);
     setSessionId(null);
     setConfirmClose(false);
-    setNotice(`Đã huỷ ca pickup / xé vé ${name}, ${hh(b.start)}–${hh(b.start + b.span)}.`);
+    setNotice(`Đã huỷ ca pickup / xé vé ${name}, ${hm(b.start)}–${hm(b.start + b.span)}.`);
   };
 
   const create = (pending: boolean) => {
@@ -110,14 +121,14 @@ export default function Bookings() {
     if (!pending && weekly) extras.push('Cố định hằng tuần');
     addBooking({
       courtId: sel.courtId,
-      start: sel.hour,
+      start: sel.start,
       span: dur,
       state: pending ? 'pending' : 'booked',
       label: name,
       sub: pending ? 'Chưa cọc' : extras.join(' · ') || undefined,
     });
     setNotice(
-      `${pending ? 'Đã giữ chỗ' : 'Đã xác nhận'} ${court.name}, ${hh(sel.hour)}–${hh(sel.hour + dur)} cho ${name}` +
+      `${pending ? 'Đã giữ chỗ' : 'Đã xác nhận'} ${court.name}, ${hm(sel.start)}–${hm(sel.start + dur)} cho ${name}` +
         (pending ? ' (chờ cọc).' : ` · thu ${vnd(total)}.`),
     );
     setSel(null);
@@ -129,7 +140,7 @@ export default function Bookings() {
     if (!court.pickup) updateCourt(court.id, { pickup: true });
     const created = addBooking({
       courtId: sel.courtId,
-      start: sel.hour,
+      start: sel.start,
       span: dur,
       state: 'booked',
       mode: 'pickup',
@@ -140,7 +151,7 @@ export default function Bookings() {
       sub: `${vnd(unitPrice)}/vé`,
     });
     setNotice(
-      `Đã mở ca pickup / xé vé ${court.name}, ${hh(sel.hour)}–${hh(sel.hour + dur)} · ${players}/${cap} người.` +
+      `Đã mở ca pickup / xé vé ${court.name}, ${hm(sel.start)}–${hm(sel.start + dur)} · ${players}/${cap} người.` +
         (needsEnable ? ' Đã bật pickup / xé vé cho sân này.' : ''),
     );
     setSel(null);
@@ -213,7 +224,7 @@ export default function Bookings() {
             showKind
             showPrice={view.showPrice}
             dense={view.dense}
-            selected={!editing && sel ? { ...sel, span: fits ? dur : 1 } : null}
+            selected={!editing && sel ? { ...sel, span: dur } : null}
             onPick={editing ? undefined : pick}
             onSessionClick={editing ? undefined : openSession}
             activeBookingId={editing ? null : sessionId}
@@ -268,7 +279,7 @@ export default function Bookings() {
                   </div>
                 </div>
                 <p style={{ marginTop: -8, fontSize: 14, color: 'var(--ink-muted)' }}>
-                  Chủ nhật 18/10 · <b style={{ color: 'var(--ink)' }}>{hh(sel.hour)} – {hh(sel.hour + dur)}</b>
+                  Chủ nhật 18/10 · <b style={{ color: 'var(--ink)' }}>{hm(sel.start)} – {hm(sel.start + dur)}</b> · {durLabel(dur)}
                 </p>
 
                 <div className="field">
@@ -291,17 +302,28 @@ export default function Bookings() {
                   )}
                 </div>
 
-                <label className="field">
-                  Thời lượng
-                  <select className="inp" value={dur} onChange={(e) => setDur(Number(e.target.value))}>
-                    {[1, 2, 3].map((n) => (
-                      <option key={n} value={n}>{n} giờ</option>
+                <div className="field">
+                  <span id="bk-min">Giờ bắt đầu</span>
+                  <div className="seg" role="radiogroup" aria-labelledby="bk-min">
+                    {[0, 15, 30, 45].map((m) => (
+                      <button key={m} type="button" role="radio" aria-checked={startMin === m} className={startMin === m ? 'on' : ''} onClick={() => setStartMin(m / 60)}>
+                        :{String(m).padStart(2, '0')}
+                      </button>
                     ))}
-                  </select>
-                </label>
+                  </div>
+                </div>
+
+                <div className="field">
+                  <span>Thời lượng</span>
+                  <div className="dur-step">
+                    <button type="button" className="btn btn-secondary btn-icon" aria-label="Giảm 15 phút" disabled={dur <= DUR_MIN} onClick={() => stepDur(-0.25)}>−</button>
+                    <b className="dur-val">{durLabel(dur)}</b>
+                    <button type="button" className="btn btn-secondary btn-icon" aria-label="Thêm 15 phút" disabled={dur >= DUR_MAX} onClick={() => stepDur(0.25)}>+</button>
+                  </div>
+                </div>
                 {!fits && (
                   <div className="toast warn" role="alert">
-                    Khung {hh(sel.hour)}–{hh(sel.hour + dur)} bị trùng lịch hoặc quá giờ đóng cửa. Giảm thời lượng hoặc chọn ô khác.
+                    Khung {hm(sel.start)}–{hm(sel.start + dur)} bị trùng lịch hoặc quá giờ đóng cửa. Giảm thời lượng hoặc chọn ô khác.
                   </div>
                 )}
 
@@ -424,7 +446,7 @@ function SessionPanel({
       <div>
         <h2 style={{ margin: 0, font: '700 32px/36px var(--font-display)' }}>{courtName}</h2>
         <p style={{ marginTop: 4, fontSize: 14, color: 'var(--ink-muted)' }}>
-          Chủ nhật 18/10 · <b style={{ color: 'var(--ink)' }}>{hh(b.start)} – {hh(b.start + b.span)}</b> · {vnd(price)}/vé
+          Chủ nhật 18/10 · <b style={{ color: 'var(--ink)' }}>{hm(b.start)} – {hm(b.start + b.span)}</b> · {vnd(price)}/vé
         </p>
       </div>
 
