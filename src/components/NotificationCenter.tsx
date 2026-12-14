@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { hh, vnd } from '../lib/format';
 import { useBookings } from '../store/bookings';
 import { useCourts } from '../store/courts';
@@ -57,7 +58,7 @@ export function NotificationCenter() {
         {count > 0 && <span className="notif-count-txt">{count} chờ xác nhận</span>}
       </button>
 
-      {open && (
+      {open && createPortal(
         <>
           <div className="notif-backdrop" onMouseDown={() => setOpen(false)} />
           <aside className="notif-panel" role="dialog" aria-label="Thông báo xác nhận thanh toán" onMouseDown={(e) => e.stopPropagation()}>
@@ -115,7 +116,8 @@ export function NotificationCenter() {
               </ul>
             )}
           </aside>
-        </>
+        </>,
+        document.body,
       )}
     </>
   );

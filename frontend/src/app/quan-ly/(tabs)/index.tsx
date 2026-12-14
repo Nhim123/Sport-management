@@ -5,7 +5,7 @@ import { Icon, type IconName } from '../../../components/Icon';
 import { Avatar, Badge, Bar, LIVE, ListRow, Screen, SectionHead, SportBadge, StatTile } from '../../../components/kit';
 import { NoticeBell } from '../../../components/NoticeBell';
 import { Card, Num, T } from '../../../components/ui';
-import { useDashboard, useDayBookings, useMembers } from '../../../hooks/useAdmin';
+import { useDashboard, useDayBookings, useMembers, useNotices } from '../../../hooks/useAdmin';
 import { useCourts } from '../../../hooks/useCourts';
 import { useAuth } from '../../../store/auth';
 import { radius, useColors } from '../../../theme/tokens';
@@ -24,6 +24,7 @@ export default function AdminHome() {
   const { data: bookings = [] } = useDayBookings();
   const { data: courts = [] } = useCourts();
   const { data: members = [] } = useMembers();
+  const { data: notices = [] } = useNotices();
 
   if (!d) {
     return (
@@ -35,6 +36,11 @@ export default function AdminHome() {
 
   const live = courts.map((ct) => ({ ct, l: courtLive(ct.id, bookings, NOW_HOUR) }));
   const renew = d.renew.map((code) => members.find((m) => m.code === code)).filter((m) => !!m);
+
+  // Yêu cầu chờ xác nhận – nổi bật ngay trên màn tổng quan
+  const pending = notices.filter((n) => n.status === 'pending');
+  const bookingReq = pending.filter((n) => n.kind === 'booking' || n.kind === 'deposit').length;
+  const noticeSub = bookingReq > 0 ? `${bookingReq} yêu cầu đặt sân / cọc · ${pending.length} tổng` : `${pending.length} việc cần xác nhận`;
 
   return (
     <Screen title={d.dateLabel} sub={`${(user?.name ?? d.staffName)} · ${(user?.roleLabel ?? d.staffRole)} · ${d.shift}`} right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><NoticeBell /><Avatar name={(user?.name ?? d.staffName)} ring /></View>}>
@@ -50,6 +56,28 @@ export default function AdminHome() {
           />
         ))}
       </View>
+
+      {pending.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Yêu cầu chờ xác nhận, ${pending.length} việc`}
+          onPress={() => router.push('/quan-ly/thong-bao' as Href)}
+        >
+          {({ pressed }) => (
+            <Card style={[st.notice, { borderColor: c.brand, backgroundColor: pressed ? c.brandTint : c.brandWash }]}>
+              <View style={[st.noticeIc, { backgroundColor: c.brand }]}>
+                <Icon name="bell" color={c.onBrand} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <T w={700} color={c.brandInk}>Yêu cầu chờ xác nhận</T>
+                <T size={12} color={c.inkMuted} numberOfLines={1}>{noticeSub}</T>
+              </View>
+              <Badge label={String(pending.length)} tone="danger" />
+              <Icon name="chevronRight" color={c.inkMuted} />
+            </Card>
+          )}
+        </Pressable>
+      )}
 
       <View style={st.actions}>
         {ACTIONS.map((a) => (
@@ -119,4 +147,6 @@ const st = StyleSheet.create({
   action: { flex: 1, alignItems: 'center', gap: 6, minHeight: 44 },
   actionIc: { width: 56, height: 56, borderRadius: radius.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1 },
+  noticeIc: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
 });
