@@ -57,9 +57,7 @@
       }
     },
     "owner": "anhpham291999",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.0",
     "updates": {
       "url": "https://u.expo.dev/d1603c4c-4f3a-4a13-9e91-587b6532f295"
     }
